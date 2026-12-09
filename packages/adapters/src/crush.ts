@@ -4,6 +4,7 @@ import path from "node:path";
 import type { McpEntry, Scope, SkillEntry } from "../../core/src/manifest.js";
 import { applyAgentSkills } from "./agent-content";
 import { hasErrorCode, resolveSecretInterpolations } from "./mcp-utils";
+import { getWindowsLocalDir } from "./platform-paths";
 import { getTargetCapabilities } from "./target-capabilities";
 import { type IdeAdapter, getFeatureScopes } from "./types";
 
@@ -34,9 +35,12 @@ function renderServer(mcp: McpEntry, secrets: Record<string, string>): string {
   return `${START(mcp.id)}\n${parts.join(" ")}\n${END(mcp.id)}`;
 }
 
-export function resolveCrushSkillDir(): string {
+export function resolveCrushSkillDir(platform = os.platform()): string {
+  const configuredDir = process.env.CRUSH_SKILLS_DIR?.trim();
+  if (configuredDir) return configuredDir;
+  if (platform === "win32") return path.join(getWindowsLocalDir(), "crush", "skills");
   const configHome = process.env.XDG_CONFIG_HOME?.trim() || path.join(os.homedir(), ".config");
-  return process.env.CRUSH_SKILLS_DIR?.trim() || path.join(configHome, "crush", "skills");
+  return path.join(configHome, "crush", "skills");
 }
 
 export class CrushAdapter implements IdeAdapter {

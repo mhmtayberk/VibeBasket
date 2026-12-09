@@ -15,15 +15,29 @@ import type { IdeAdapter } from "./types";
 
 interface OpenCodeMcpConfigEntry {
   type: "local" | "remote";
-  enabled: boolean;
+  disabled?: boolean;
   command?: string[];
   environment?: Record<string, string>;
   url?: string;
+  headers?: Record<string, string>;
 }
 
 interface OpenCodeConfig {
-  mcp?: Record<string, OpenCodeMcpConfigEntry>;
+  mcp?: {
+    servers?: Record<string, OpenCodeMcpConfigEntry>;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
+}
+
+function isLegacyMcpEntry(value: unknown): value is OpenCodeMcpConfigEntry {
+  return Boolean(
+    value &&
+      typeof value === "object" &&
+      "type" in value &&
+      ((value as { type?: unknown }).type === "local" ||
+        (value as { type?: unknown }).type === "remote"),
+  );
 }
 
 function getOpenCodeSkillBaseDir(scope: Scope, projectRoot?: string) {
@@ -73,7 +87,7 @@ export class OpenCodeAdapter implements IdeAdapter {
       return JSON.parse(content) as OpenCodeConfig;
     } catch (error: unknown) {
       if (hasErrorCode(error, "ENOENT")) {
-        return { mcp: {} } satisfies OpenCodeConfig;
+        return { mcp: { servers: {} } } satisfies OpenCodeConfig;
       }
       throw error;
     }
@@ -85,26 +99,34 @@ export class OpenCodeAdapter implements IdeAdapter {
     secrets: Record<string, string>,
     opts: { force: boolean },
   ): unknown {
-    const current = (config as OpenCodeConfig) || { mcp: {} };
-    const nextMcp = { ...(current.mcp || {}) };
+    const current = (config as OpenCodeConfig) || { mcp: { servers: {} } };
+    const currentMcp = current.mcp || {};
+    const legacyServers = Object.fromEntries(
+      Object.entries(currentMcp).filter(
+        ([key, value]) => key !== "servers" && isLegacyMcpEntry(value),
+      ),
+    ) as Record<string, OpenCodeMcpConfigEntry>;
+    const nextServers = { ...legacyServers, ...(currentMcp.servers || {}) };
 
     for (const mcp of mcps) {
-      if (nextMcp[mcp.id] && !opts.force) {
+      if (nextServers[mcp.id] && !opts.force) {
         continue;
       }
 
       if (mcp.runtime === "remote") {
-        nextMcp[mcp.id] = {
+        const headers = resolveSecretInterpolations(mcp.headers ?? {}, secrets);
+        nextServers[mcp.id] = {
           type: "remote",
-          enabled: true,
+          disabled: false,
           ...(mcp.url ? { url: mcp.url } : {}),
+          ...(Object.keys(headers).length > 0 ? { headers } : {}),
         };
         continue;
       }
 
-      nextMcp[mcp.id] = {
+      nextServers[mcp.id] = {
         type: "local",
-        enabled: true,
+        disabled: false,
         command: [mcp.command || mcp.runtime, ...(mcp.args || [])],
         ...(Object.keys(resolveSecretInterpolations(mcp.env, secrets)).length > 0
           ? { environment: resolveSecretInterpolations(mcp.env, secrets) }
@@ -114,7 +136,14 @@ export class OpenCodeAdapter implements IdeAdapter {
 
     return {
       ...current,
-      mcp: nextMcp,
+      mcp: {
+        ...Object.fromEntries(
+          Object.entries(currentMcp).filter(
+            ([key, value]) => key !== "servers" && !isLegacyMcpEntry(value),
+          ),
+        ),
+        servers: nextServers,
+      },
     } satisfies OpenCodeConfig;
   }
 

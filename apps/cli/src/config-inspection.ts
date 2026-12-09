@@ -7,46 +7,12 @@ import { resolveOmpAgentDir } from "../../../packages/adapters/src/omp.js";
 import { resolveQoderConfigDir } from "../../../packages/adapters/src/qoder.js";
 import type { IdeId, RuleEntry, Scope, SkillEntry } from "../../../packages/core/src/manifest.js";
 
-function getWindowsRoamingDir() {
-  return process.env.APPDATA?.trim() || path.join(os.homedir(), "AppData", "Roaming");
-}
-
 function getXdgConfigHome() {
   return process.env.XDG_CONFIG_HOME?.trim() || path.join(os.homedir(), ".config");
 }
 
-function getVsCodeGlobalStorageDir(extensionId: string) {
-  const platform = os.platform();
-
-  if (platform === "darwin") {
-    return path.join(
-      os.homedir(),
-      "Library",
-      "Application Support",
-      "Code",
-      "User",
-      "globalStorage",
-      extensionId,
-      "settings",
-    );
-  }
-
-  if (platform === "win32") {
-    return path.join(
-      getWindowsRoamingDir(),
-      "Code",
-      "User",
-      "globalStorage",
-      extensionId,
-      "settings",
-    );
-  }
-
-  return path.join(getXdgConfigHome(), "Code", "User", "globalStorage", extensionId, "settings");
-}
-
 function getRooCodeGlobalBaseDir() {
-  return path.dirname(getVsCodeGlobalStorageDir("RooVeterinaryInc.roo-cline"));
+  return path.join(os.homedir(), ".roo");
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -91,10 +57,24 @@ export function extractConfiguredMcpIds(config: unknown): string[] {
       .filter((name): name is string => typeof name === "string" && Boolean(name.trim()));
   }
 
+  const nestedMcpServers = mcp ? asRecord(mcp.servers) : null;
+  if (nestedMcpServers) {
+    const ids = Object.keys(nestedMcpServers);
+    if (ids.length > 0) return ids;
+  }
+
+  const directMcpEntries = mcp
+    ? Object.fromEntries(
+        Object.entries(mcp).filter(
+          ([key, value]) => key !== "servers" && key !== "enabled" && asRecord(value),
+        ),
+      )
+    : null;
+
   const candidates = [
     getObjectKeyRecord(record, "mcpServers"),
     getObjectKeyRecord(record, "servers"),
-    mcp,
+    directMcpEntries,
     getObjectKeyRecord(record, "mcp_servers"),
     getObjectKeyRecord(record, "mcp.servers"),
     getObjectKeyRecord(record, "context_servers"),
@@ -129,6 +109,7 @@ export function resolveSkillVerificationTargets(
   projectRoot?: string,
   skills: SkillEntry[] = [],
 ): FileVerificationTarget[] {
+  if (skills.length === 0) return [];
   const home = os.homedir();
 
   switch (targetId) {
@@ -145,20 +126,18 @@ export function resolveSkillVerificationTargets(
     case "continue": {
       const baseDir =
         scope === "project" && projectRoot
-          ? path.join(projectRoot, ".continue", "prompts")
-          : path.join(home, ".continue", "prompts");
+          ? path.join(projectRoot, ".continue", "skills")
+          : path.join(home, ".continue", "skills");
       return skills.map((skill) => ({
-        path: path.join(baseDir, `${skill.id}.prompt`),
+        path: path.join(baseDir, skill.id, "SKILL.md"),
         kind: "file",
       }));
     }
     case "cortex-code": {
-      const baseDir =
-        scope === "project" && projectRoot
-          ? path.join(projectRoot, ".cortex", "skills")
-          : path.join(home, ".snowflake", "cortex", "skills");
+      if (scope !== "project" || !projectRoot) return [];
+      const baseDir = path.join(projectRoot, ".snowflake", "cortex", "skills");
       return skills.map((skill) => ({
-        path: path.join(baseDir, `${skill.id}.md`),
+        path: path.join(baseDir, skill.id, "SKILL.md"),
         kind: "file",
       }));
     }
@@ -168,7 +147,7 @@ export function resolveSkillVerificationTargets(
           ? path.join(projectRoot, ".bob", "skills")
           : path.join(home, ".bob", "skills");
       return skills.map((skill) => ({
-        path: path.join(baseDir, `${skill.id}.md`),
+        path: path.join(baseDir, skill.id, "SKILL.md"),
         kind: "file",
       }));
     }
@@ -178,10 +157,47 @@ export function resolveSkillVerificationTargets(
           ? path.join(projectRoot, ".codebuddy", "skills")
           : path.join(home, ".codebuddy", "skills");
       return skills.map((skill) => ({
-        path: path.join(baseDir, `${skill.id}.md`),
+        path: path.join(baseDir, skill.id, "SKILL.md"),
         kind: "file",
       }));
     }
+    case "antigravity": {
+      const baseDir =
+        scope === "project" && projectRoot
+          ? path.join(projectRoot, ".agents", "skills")
+          : path.join(home, ".gemini", "antigravity-cli", "skills");
+      return skills.map((skill) => ({
+        path: path.join(baseDir, skill.id, "SKILL.md"),
+        kind: "file",
+      }));
+    }
+    case "cline-cli": {
+      const baseDir =
+        scope === "project" && projectRoot
+          ? path.join(projectRoot, ".cline", "skills")
+          : path.join(home, ".cline", "skills");
+      return skills.map((skill) => ({
+        path: path.join(baseDir, skill.id, "SKILL.md"),
+        kind: "file",
+      }));
+    }
+    case "codex": {
+      const baseDir =
+        scope === "project" && projectRoot
+          ? path.join(projectRoot, ".agents", "skills")
+          : path.join(home, ".agents", "skills");
+      return skills.map((skill) => ({
+        path: path.join(baseDir, skill.id, "SKILL.md"),
+        kind: "file",
+      }));
+    }
+    case "deepseek-tui":
+      return scope === "user"
+        ? skills.map((skill) => ({
+            path: path.join(home, ".deepseek", "skills", skill.id, "SKILL.md"),
+            kind: "file" as const,
+          }))
+        : [];
     case "cursor": {
       const baseDir =
         scope === "project" && projectRoot
@@ -207,6 +223,16 @@ export function resolveSkillVerificationTargets(
         scope === "project" && projectRoot
           ? path.join(projectRoot, ".kiro", "skills")
           : path.join(home, ".kiro", "skills");
+      return skills.map((skill) => ({
+        path: path.join(baseDir, skill.id, "SKILL.md"),
+        kind: "file",
+      }));
+    }
+    case "junie": {
+      const baseDir =
+        scope === "project" && projectRoot
+          ? path.join(projectRoot, ".junie", "skills")
+          : path.join(home, ".junie", "skills");
       return skills.map((skill) => ({
         path: path.join(baseDir, skill.id, "SKILL.md"),
         kind: "file",
@@ -311,25 +337,22 @@ export function resolveSkillVerificationTargets(
       }));
     }
     case "hermes":
-      return projectRoot
-        ? [
-            {
-              path: path.join(projectRoot, ".hermesrules"),
-              kind: "marker-file",
-              markerIds: skills.map((skill) => skill.id),
-            },
-          ]
+      return scope === "user"
+        ? skills.map((skill) => ({
+            path: path.join(home, ".hermes", "skills", skill.id, "SKILL.md"),
+            kind: "file" as const,
+          }))
         : [];
-    case "openclaw":
-      return projectRoot
-        ? [
-            {
-              path: path.join(projectRoot, ".openclawrules"),
-              kind: "marker-file",
-              markerIds: skills.map((skill) => skill.id),
-            },
-          ]
-        : [];
+    case "openclaw": {
+      const baseDir =
+        scope === "project" && projectRoot
+          ? path.join(projectRoot, ".agents", "skills")
+          : path.join(home, ".openclaw", "skills");
+      return skills.map((skill) => ({
+        path: path.join(baseDir, skill.id, "SKILL.md"),
+        kind: "file",
+      }));
+    }
     case "void":
       return projectRoot
         ? [
@@ -345,16 +368,16 @@ export function resolveSkillVerificationTargets(
             },
           ]
         : [];
-    case "github-copilot":
-      return projectRoot
-        ? [
-            {
-              path: path.join(projectRoot, ".github", "copilot-instructions.md"),
-              kind: "marker-file",
-              markerIds: skills.map((skill) => skill.id),
-            },
-          ]
-        : [];
+    case "github-copilot": {
+      const baseDir =
+        scope === "project" && projectRoot
+          ? path.join(projectRoot, ".github", "skills")
+          : path.join(home, ".copilot", "skills");
+      return skills.map((skill) => ({
+        path: path.join(baseDir, skill.id, "SKILL.md"),
+        kind: "file",
+      }));
+    }
     case "aider":
       return projectRoot
         ? [
@@ -376,6 +399,7 @@ export function resolveRuleVerificationTargets(
   projectRoot?: string,
   rules: RuleEntry[] = [],
 ): FileVerificationTarget[] {
+  if (rules.length === 0) return [];
   const home = os.homedir();
 
   switch (targetId) {
@@ -384,6 +408,72 @@ export function resolveRuleVerificationTargets(
         scope === "project" && projectRoot
           ? path.join(projectRoot, ".cursor", "rules")
           : path.join(home, ".cursor", "rules");
+      return rules.map((rule) => ({
+        path: path.join(baseDir, `${rule.id}.mdc`),
+        kind: "file",
+      }));
+    }
+    case "antigravity":
+      return scope === "project" && projectRoot
+        ? rules.map((rule) => ({
+            path: path.join(projectRoot, ".agents", "rules", `${rule.id}.md`),
+            kind: "file" as const,
+          }))
+        : [];
+    case "cline-cli": {
+      const baseDir =
+        scope === "project" && projectRoot
+          ? path.join(projectRoot, ".cline", "rules")
+          : path.join(home, ".cline", "rules");
+      return rules.map((rule) => ({
+        path: path.join(baseDir, `${rule.id}.md`),
+        kind: "file",
+      }));
+    }
+    case "codex":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, "AGENTS.md")
+              : path.join(home, ".codex", "AGENTS.md"),
+          kind: "marker-file",
+          markerIds: rules.map((rule) => rule.id),
+        },
+      ];
+    case "continue":
+      return scope === "project" && projectRoot
+        ? rules.map((rule) => ({
+            path: path.join(projectRoot, ".continue", "rules", `${rule.id}.md`),
+            kind: "file" as const,
+          }))
+        : [];
+    case "gemini-cli":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, "GEMINI.md")
+              : path.join(home, ".gemini", "GEMINI.md"),
+          kind: "marker-file",
+          markerIds: rules.map((rule) => rule.id),
+        },
+      ];
+    case "junie": {
+      const baseDir =
+        scope === "project" && projectRoot
+          ? path.join(projectRoot, ".junie", "rules")
+          : path.join(home, ".junie", "rules");
+      return rules.map((rule) => ({
+        path: path.join(baseDir, `${rule.id}.md`),
+        kind: "file",
+      }));
+    }
+    case "kiro": {
+      const baseDir =
+        scope === "project" && projectRoot
+          ? path.join(projectRoot, ".kiro", "steering")
+          : path.join(home, ".kiro", "steering");
       return rules.map((rule) => ({
         path: path.join(baseDir, `${rule.id}.md`),
         kind: "file",
@@ -445,26 +535,6 @@ export function resolveRuleVerificationTargets(
         kind: "file",
       }));
     }
-    case "hermes":
-      return projectRoot
-        ? [
-            {
-              path: path.join(projectRoot, ".hermesrules"),
-              kind: "marker-file",
-              markerIds: rules.map((rule) => rule.id),
-            },
-          ]
-        : [];
-    case "openclaw":
-      return projectRoot
-        ? [
-            {
-              path: path.join(projectRoot, ".openclawrules"),
-              kind: "marker-file",
-              markerIds: rules.map((rule) => rule.id),
-            },
-          ]
-        : [];
     case "void":
       return projectRoot
         ? [
@@ -490,6 +560,17 @@ export function resolveRuleVerificationTargets(
             },
           ]
         : [];
+    case "zed":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, "AGENTS.md")
+              : path.join(getXdgConfigHome(), "zed", "AGENTS.md"),
+          kind: "marker-file",
+          markerIds: rules.map((rule) => rule.id),
+        },
+      ];
     case "aider":
       return projectRoot
         ? [
@@ -528,23 +609,20 @@ export function resolveSkillInventoryTargets(
         {
           path:
             scope === "project" && projectRoot
-              ? path.join(projectRoot, ".continue", "prompts")
-              : path.join(home, ".continue", "prompts"),
+              ? path.join(projectRoot, ".continue", "skills")
+              : path.join(home, ".continue", "skills"),
           kind: "directory",
-          fileExtension: ".prompt",
         },
       ];
     case "cortex-code":
-      return [
-        {
-          path:
-            scope === "project" && projectRoot
-              ? path.join(projectRoot, ".cortex", "skills")
-              : path.join(home, ".snowflake", "cortex", "skills"),
-          kind: "directory",
-          fileExtension: ".md",
-        },
-      ];
+      return scope === "project" && projectRoot
+        ? [
+            {
+              path: path.join(projectRoot, ".snowflake", "cortex", "skills"),
+              kind: "directory",
+            },
+          ]
+        : [];
     case "ibm-bob":
       return [
         {
@@ -553,7 +631,6 @@ export function resolveSkillInventoryTargets(
               ? path.join(projectRoot, ".bob", "skills")
               : path.join(home, ".bob", "skills"),
           kind: "directory",
-          fileExtension: ".md",
         },
       ];
     case "codebuddy":
@@ -564,9 +641,42 @@ export function resolveSkillInventoryTargets(
               ? path.join(projectRoot, ".codebuddy", "skills")
               : path.join(home, ".codebuddy", "skills"),
           kind: "directory",
-          fileExtension: ".md",
         },
       ];
+    case "antigravity":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, ".agents", "skills")
+              : path.join(home, ".gemini", "antigravity-cli", "skills"),
+          kind: "directory",
+        },
+      ];
+    case "cline-cli":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, ".cline", "skills")
+              : path.join(home, ".cline", "skills"),
+          kind: "directory",
+        },
+      ];
+    case "codex":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, ".agents", "skills")
+              : path.join(home, ".agents", "skills"),
+          kind: "directory",
+        },
+      ];
+    case "deepseek-tui":
+      return scope === "user"
+        ? [{ path: path.join(home, ".deepseek", "skills"), kind: "directory" }]
+        : [];
     case "cursor":
       return [
         {
@@ -594,6 +704,16 @@ export function resolveSkillInventoryTargets(
             scope === "project" && projectRoot
               ? path.join(projectRoot, ".kiro", "skills")
               : path.join(home, ".kiro", "skills"),
+          kind: "directory",
+        },
+      ];
+    case "junie":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, ".junie", "skills")
+              : path.join(home, ".junie", "skills"),
           kind: "directory",
         },
       ];
@@ -698,13 +818,19 @@ export function resolveSkillInventoryTargets(
         },
       ];
     case "hermes":
-      return projectRoot
-        ? [{ path: path.join(projectRoot, ".hermesrules"), kind: "marker-file" }]
+      return scope === "user"
+        ? [{ path: path.join(home, ".hermes", "skills"), kind: "directory" }]
         : [];
     case "openclaw":
-      return projectRoot
-        ? [{ path: path.join(projectRoot, ".openclawrules"), kind: "marker-file" }]
-        : [];
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, ".agents", "skills")
+              : path.join(home, ".openclaw", "skills"),
+          kind: "directory",
+        },
+      ];
     case "void":
       return projectRoot
         ? [
@@ -713,14 +839,15 @@ export function resolveSkillInventoryTargets(
           ]
         : [];
     case "github-copilot":
-      return projectRoot
-        ? [
-            {
-              path: path.join(projectRoot, ".github", "copilot-instructions.md"),
-              kind: "marker-file",
-            },
-          ]
-        : [];
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, ".github", "skills")
+              : path.join(home, ".copilot", "skills"),
+          kind: "directory",
+        },
+      ];
     case "aider":
       return projectRoot
         ? [{ path: path.join(projectRoot, ".aiderinstructions.md"), kind: "marker-file" }]
@@ -745,6 +872,79 @@ export function resolveRuleInventoryTargets(
             scope === "project" && projectRoot
               ? path.join(projectRoot, ".cursor", "rules")
               : path.join(home, ".cursor", "rules"),
+          kind: "directory",
+          fileExtension: ".mdc",
+        },
+      ];
+    case "antigravity":
+      return scope === "project" && projectRoot
+        ? [
+            {
+              path: path.join(projectRoot, ".agents", "rules"),
+              kind: "directory",
+              fileExtension: ".md",
+            },
+          ]
+        : [];
+    case "cline-cli":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, ".cline", "rules")
+              : path.join(home, ".cline", "rules"),
+          kind: "directory",
+          fileExtension: ".md",
+        },
+      ];
+    case "codex":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, "AGENTS.md")
+              : path.join(home, ".codex", "AGENTS.md"),
+          kind: "marker-file",
+        },
+      ];
+    case "continue":
+      return scope === "project" && projectRoot
+        ? [
+            {
+              path: path.join(projectRoot, ".continue", "rules"),
+              kind: "directory",
+              fileExtension: ".md",
+            },
+          ]
+        : [];
+    case "gemini-cli":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, "GEMINI.md")
+              : path.join(home, ".gemini", "GEMINI.md"),
+          kind: "marker-file",
+        },
+      ];
+    case "junie":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, ".junie", "rules")
+              : path.join(home, ".junie", "rules"),
+          kind: "directory",
+          fileExtension: ".md",
+        },
+      ];
+    case "kiro":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, ".kiro", "steering")
+              : path.join(home, ".kiro", "steering"),
           kind: "directory",
           fileExtension: ".md",
         },
@@ -816,14 +1016,6 @@ export function resolveRuleInventoryTargets(
           fileExtension: ".md",
         },
       ];
-    case "hermes":
-      return projectRoot
-        ? [{ path: path.join(projectRoot, ".hermesrules"), kind: "marker-file" }]
-        : [];
-    case "openclaw":
-      return projectRoot
-        ? [{ path: path.join(projectRoot, ".openclawrules"), kind: "marker-file" }]
-        : [];
     case "void":
       return projectRoot
         ? [
@@ -840,6 +1032,16 @@ export function resolveRuleInventoryTargets(
             },
           ]
         : [];
+    case "zed":
+      return [
+        {
+          path:
+            scope === "project" && projectRoot
+              ? path.join(projectRoot, "AGENTS.md")
+              : path.join(getXdgConfigHome(), "zed", "AGENTS.md"),
+          kind: "marker-file",
+        },
+      ];
     case "aider":
       return projectRoot
         ? [{ path: path.join(projectRoot, ".aiderinstructions.md"), kind: "marker-file" }]

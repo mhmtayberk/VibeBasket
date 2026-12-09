@@ -17,7 +17,7 @@ describe("IBMBobAdapter", () => {
   });
 
   it("resolves global config path", () => {
-    expect(adapter.configPath("user")).toContain(".bob/mcp_settings.json");
+    expect(adapter.configPath("user")).toContain(".bob/settings/mcp.json");
   });
 
   it("resolves project config path", () => {
@@ -61,7 +61,8 @@ describe("IBMBobAdapter", () => {
       "project",
       tmpDir,
     );
-    const skillPath = path.join(tmpDir, ".bob", "skills", "test-skill.md");
+    const skillPath = path.join(tmpDir, ".bob", "skills", "test-skill", "SKILL.md");
     expect(fs.existsSync(skillPath)).toBe(true);
+    expect(fs.readFileSync(skillPath, "utf8")).toContain("name: test-skill");
   });
 });

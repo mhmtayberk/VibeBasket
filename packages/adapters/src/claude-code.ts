@@ -1,13 +1,7 @@
-import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { IdeId, McpEntry, Scope, SkillEntry } from "../../core/src/manifest.js";
-import {
-  appendManagedContentResult,
-  createManagedContentResult,
-  matchesManagedContent,
-  upsertManagedTextFile,
-} from "./managed-installs";
+import { applyAgentSkills } from "./agent-content";
 import {
   type BasicMcpServerConfig,
   mergeStandardMcpServers,
@@ -80,33 +74,7 @@ export class ClaudeCodeAdapter implements IdeAdapter {
       scope === "project" && projectRoot
         ? path.join(projectRoot, ".claude", "skills")
         : path.join(os.homedir(), ".claude", "skills");
-    const result = createManagedContentResult();
-
-    for (const skill of skills) {
-      const skillDir = path.join(baseDir, skill.id);
-      const body =
-        skill.source.type === "inline"
-          ? skill.source.content
-          : skill.source.type === "github"
-            ? `Source: github.com/${skill.source.repo}${skill.source.path ? `/${skill.source.path}` : ""}`
-            : `Source: npm ${skill.source.type === "npm" ? skill.source.package : "inline"}`;
-      const content = `# ${skill.displayName}\n\n${body}`;
-      appendManagedContentResult(
-        result,
-        await upsertManagedTextFile({
-          ...(scope === "project" && projectRoot ? { trustedRoot: projectRoot } : {}),
-          registryDir: baseDir,
-          targetFile: path.join(skillDir, "SKILL.md"),
-          kind: "skill",
-          id: skill.id,
-          content,
-          isLegacyManagedContent: (currentContent) =>
-            matchesManagedContent(currentContent, content, [skill.displayName]),
-        }),
-      );
-    }
-
-    return result;
+    return applyAgentSkills(skills, baseDir, scope === "project" ? projectRoot : undefined);
   }
 
   async writeConfig(scope: Scope, config: unknown, projectRoot?: string): Promise<void> {

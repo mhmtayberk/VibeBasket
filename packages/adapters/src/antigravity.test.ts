@@ -11,18 +11,18 @@ describe("AntigravityAdapter", () => {
   it("should have correct id and capabilities", () => {
     expect(adapter.id).toBe("antigravity");
     expect(adapter.supportsMcp).toBe(true);
-    expect(adapter.supportsSkills).toBe(false);
-    expect(adapter.supportsRules).toBe(false);
+    expect(adapter.supportsSkills).toBe(true);
+    expect(adapter.supportsRules).toBe(true);
   });
 
   it("should return correct config path for user scope", () => {
     const p = adapter.configPath("user");
-    expect(p).toBe(path.join(os.homedir(), ".gemini", "antigravity", "mcp_config.json"));
+    expect(p).toBe(path.join(os.homedir(), ".gemini", "config", "mcp_config.json"));
   });
 
   it("should return correct config path for project scope", () => {
     const p = adapter.configPath("project", "/test/project");
-    expect(p).toBe(path.join("/test/project", ".gemini", "antigravity", "mcp_config.json"));
+    expect(p).toBe(path.join("/test/project", ".agents", "mcp_config.json"));
   });
 
   it("should apply MCPs cleanly to an empty config", () => {
@@ -96,7 +96,7 @@ describe("AntigravityAdapter", () => {
     const result = adapter.applyMcps(null, mcps, {}, { force: false }) as McpConfigResult;
     expect(result.mcpServers["remote-docs"]).toEqual({
       type: "http",
-      url: "https://example.com/mcp",
+      serverUrl: "https://example.com/mcp",
     });
   });
 });

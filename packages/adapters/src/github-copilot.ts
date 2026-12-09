@@ -1,13 +1,12 @@
-import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import type { IdeId, McpEntry, RuleEntry, Scope, SkillEntry } from "../../core/src/manifest.js";
+import { applyAgentSkills, applyRulesToInstructionFile } from "./agent-content";
 import {
-  hasErrorCode,
   mergeStandardMcpServers,
   readJsonFileOrDefault,
   writeJsonFileWithBackup,
 } from "./mcp-utils";
-import { assertPathWithoutSymbolicLinks } from "./safe-path";
 import { getTargetCapabilities } from "./target-capabilities";
 import type { IdeAdapter } from "./types";
 
@@ -19,14 +18,11 @@ export class GitHubCopilotAdapter implements IdeAdapter {
   readonly supportsSkills = GitHubCopilotAdapter.capabilities.supportsSkills;
   readonly supportsRules = GitHubCopilotAdapter.capabilities.supportsRules;
   readonly supportedScopes: readonly Scope[] = GitHubCopilotAdapter.capabilities.supportedScopes;
+  readonly ruleScopes: readonly Scope[] = GitHubCopilotAdapter.capabilities.ruleScopes ?? [];
 
   configPath(scope: Scope, projectRoot?: string): string {
-    if (scope !== "project") {
-      throw new Error("GitHub Copilot only supports 'project' scope configuration.");
-    }
-    if (!projectRoot) {
-      throw new Error("projectRoot required for project scope");
-    }
+    if (scope === "user") return path.join(os.homedir(), ".copilot", "mcp-config.json");
+    if (!projectRoot) throw new Error("projectRoot required for project scope");
     return path.join(projectRoot, ".mcp.json");
   }
 
@@ -38,7 +34,7 @@ export class GitHubCopilotAdapter implements IdeAdapter {
     return readJsonFileOrDefault(
       this.configPath(scope, projectRoot),
       { mcpServers: {} },
-      projectRoot,
+      scope === "project" ? projectRoot : undefined,
     );
   }
 
@@ -60,81 +56,25 @@ export class GitHubCopilotAdapter implements IdeAdapter {
     };
   }
 
-  async applySkills(skills: SkillEntry[], scope: Scope, projectRoot?: string): Promise<void> {
-    if (scope === "project" && projectRoot) {
-      const instructionsFile = this.instructionsPath(projectRoot);
-      await assertPathWithoutSymbolicLinks(projectRoot, instructionsFile);
-      let content = "";
-      try {
-        content = await fs.readFile(instructionsFile, "utf8");
-      } catch (error: unknown) {
-        if (!hasErrorCode(error, "ENOENT")) throw error;
-      }
-
-      for (const skill of skills) {
-        let body = "";
-        if (skill.source.type === "inline") {
-          body = skill.source.content;
-        } else if (skill.source.type === "github") {
-          body = `Source: GitHub - ${skill.source.repo} (path: ${skill.source.path || "/"})`;
-        } else if (skill.source.type === "npm") {
-          body = `Source: npm - ${skill.source.package}`;
-        }
-
-        const startTag = `# >>> VIBEBASKET START: ${skill.id} <<<`;
-        const endTag = `# >>> VIBEBASKET END: ${skill.id} <<<`;
-        const blockContent = `${startTag}\n# Skill: ${skill.displayName} (${skill.id})\n${body}\n${endTag}`;
-
-        const escapedStart = startTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const escapedEnd = endTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const regex = new RegExp(`${escapedStart}[\\s\\S]*?${escapedEnd}`);
-
-        if (regex.test(content)) {
-          content = content.replace(regex, blockContent);
-        } else {
-          content = content.trim() ? `${content.trim()}\n\n${blockContent}` : blockContent;
-        }
-      }
-
-      await fs.mkdir(path.dirname(instructionsFile), { recursive: true });
-      await fs.writeFile(instructionsFile, `${content.trim()}\n`, "utf8");
-    }
+  async applySkills(skills: SkillEntry[], scope: Scope, projectRoot?: string) {
+    const baseDir =
+      scope === "project"
+        ? path.join(requireProjectRoot(projectRoot), ".github", "skills")
+        : path.join(os.homedir(), ".copilot", "skills");
+    return applyAgentSkills(skills, baseDir, scope === "project" ? projectRoot : undefined);
   }
 
-  async applyRules(rules: RuleEntry[], scope: Scope, projectRoot?: string): Promise<void> {
-    if (scope === "project" && projectRoot) {
-      const instructionsFile = this.instructionsPath(projectRoot);
-      await assertPathWithoutSymbolicLinks(projectRoot, instructionsFile);
-      let content = "";
-      try {
-        content = await fs.readFile(instructionsFile, "utf8");
-      } catch (error: unknown) {
-        if (!hasErrorCode(error, "ENOENT")) throw error;
-      }
-
-      for (const rule of rules) {
-        const startTag = `# >>> VIBEBASKET START: ${rule.id} <<<`;
-        const endTag = `# >>> VIBEBASKET END: ${rule.id} <<<`;
-        const blockContent = `${startTag}\n# Rule: ${rule.displayName} (${rule.id})\n${rule.content}\n${endTag}`;
-
-        const escapedStart = startTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const escapedEnd = endTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const regex = new RegExp(`${escapedStart}[\\s\\S]*?${escapedEnd}`);
-
-        if (regex.test(content)) {
-          content = content.replace(regex, blockContent);
-        } else {
-          content = content.trim() ? `${content.trim()}\n\n${blockContent}` : blockContent;
-        }
-      }
-
-      await fs.mkdir(path.dirname(instructionsFile), { recursive: true });
-      await fs.writeFile(instructionsFile, `${content.trim()}\n`, "utf8");
-    }
+  async applyRules(rules: RuleEntry[], scope: Scope, projectRoot?: string) {
+    const root = requireProjectRoot(projectRoot);
+    return applyRulesToInstructionFile(rules, this.instructionsPath(root), root);
   }
 
   async writeConfig(scope: Scope, config: unknown, projectRoot?: string): Promise<void> {
-    await writeJsonFileWithBackup(this.configPath(scope, projectRoot), config, projectRoot);
+    await writeJsonFileWithBackup(
+      this.configPath(scope, projectRoot),
+      config,
+      scope === "project" ? projectRoot : undefined,
+    );
   }
 
   async diff(scope: Scope, pending: unknown, projectRoot?: string): Promise<string> {
@@ -144,4 +84,9 @@ export class GitHubCopilotAdapter implements IdeAdapter {
   postInstallHint(): string {
     return "Restart the Copilot harness or reload VS Code so .mcp.json and project instructions are re-read.";
   }
+}
+
+function requireProjectRoot(projectRoot?: string): string {
+  if (!projectRoot) throw new Error("projectRoot required for project scope");
+  return projectRoot;
 }

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { IdeAdapter } from "@vibebasket/adapters";
 import chalk from "chalk";
+import { getFeatureScopes } from "../../../packages/adapters/src/types.js";
 import { extractConfiguredMcpIds } from "./config-inspection.js";
 import { getAllAdapters } from "./runtime/adapters.js";
 
@@ -34,20 +35,29 @@ export async function runDoctor() {
   let mcpTotal = 0;
 
   for (const [name, adapter] of ADAPTERS) {
-    const configPath = adapter.supportsMcp ? adapter.configPath("user") : null;
-    const hasConfig = configPath && fs.existsSync(configPath);
+    const configScopes = getFeatureScopes(adapter, "mcp");
+    const existingScopes = configScopes.filter((scope) =>
+      fs.existsSync(adapter.configPath(scope, scope === "project" ? projectRoot : undefined)),
+    );
+    const hasConfig = existingScopes.length > 0;
 
-    let mcps = 0;
+    const discoveredMcps = new Set<string>();
     if (hasConfig) {
       foundCount++;
-      try {
-        const config = await adapter.readConfig("user");
-        mcps = extractConfiguredMcpIds(config).length;
-        mcpTotal += mcps;
-      } catch {
-        /* read error, skip count */
+      for (const scope of existingScopes) {
+        try {
+          const config = await adapter.readConfig(
+            scope,
+            scope === "project" ? projectRoot : undefined,
+          );
+          for (const id of extractConfiguredMcpIds(config)) discoveredMcps.add(id);
+        } catch {
+          // Keep diagnosing other scopes when one config is unreadable.
+        }
       }
     }
+    const mcps = discoveredMcps.size;
+    mcpTotal += mcps;
 
     const statusIcon = hasConfig ? chalk.green("✓") : chalk.gray("·");
     const mcpStr = mcps > 0 ? chalk.yellow(` ${mcps} MCP(s)`) : "";

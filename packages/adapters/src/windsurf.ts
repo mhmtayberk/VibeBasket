@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { RuleEntry, Scope, SkillEntry } from "../../core/src/manifest.js";
+import { applyAgentSkills } from "./agent-content";
 import { BaseAdapter } from "./base-adapter";
 import {
   appendManagedContentResult,
@@ -31,35 +32,7 @@ export class WindsurfAdapter extends BaseAdapter {
         ? path.join(projectRoot, ".windsurf", "skills")
         : path.join(os.homedir(), ".codeium", "windsurf", "skills");
 
-    const result = createManagedContentResult();
-
-    for (const skill of skills) {
-      const skillDir = path.join(baseDir, skill.id);
-
-      const body =
-        skill.source.type === "inline"
-          ? skill.source.content
-          : skill.source.type === "github"
-            ? `Source: github.com/${skill.source.repo}${skill.source.path ? `/${skill.source.path}` : ""}`
-            : `Source: npm ${skill.source.package}`;
-
-      const content = `---\nname: ${skill.displayName}\ndescription: Installed by VibeBasket\n---\n\n${body}\n`;
-      appendManagedContentResult(
-        result,
-        await upsertManagedTextFile({
-          ...(scope === "project" && projectRoot ? { trustedRoot: projectRoot } : {}),
-          registryDir: baseDir,
-          targetFile: path.join(skillDir, "SKILL.md"),
-          kind: "skill",
-          id: skill.id,
-          content,
-          isLegacyManagedContent: (currentContent) =>
-            matchesManagedContent(currentContent, content, ["Installed by VibeBasket"]),
-        }),
-      );
-    }
-
-    return result;
+    return applyAgentSkills(skills, baseDir, scope === "project" ? projectRoot : undefined);
   }
 
   async applyRules(rules: RuleEntry[], scope: Scope, projectRoot?: string) {

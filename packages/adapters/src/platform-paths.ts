@@ -5,6 +5,10 @@ export function getWindowsRoamingDir() {
   return process.env.APPDATA?.trim() || path.join(os.homedir(), "AppData", "Roaming");
 }
 
+export function getWindowsLocalDir() {
+  return process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), "AppData", "Local");
+}
+
 export function getXdgConfigHome() {
   return process.env.XDG_CONFIG_HOME?.trim() || path.join(os.homedir(), ".config");
 }

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import type { IdeAdapter } from "@vibebasket/adapters";
 import chalk from "chalk";
+import { getFeatureScopes } from "../../../packages/adapters/src/types.js";
 import type { IdeId } from "../../../packages/core/src/manifest.js";
 import {
   extractConfiguredMcpIds,
@@ -40,7 +41,7 @@ function listMarkerEntries(filePath: string): string[] {
   try {
     const content = fs.readFileSync(filePath, "utf8");
     const matches = Array.from(
-      content.matchAll(/vibebasket:([a-z0-9-]+)/gi),
+      content.matchAll(/(?:vibebasket:|vibebasket start:\s*)([a-z0-9-]+)/gi),
       (match) => match[1] ?? "",
     );
     return matches.filter(Boolean);
@@ -68,13 +69,19 @@ export async function runList() {
     lines.push(chalk.bold.cyan(`${adapter.displayName} (${targetId})`));
 
     if (adapter.supportsMcp) {
-      let mcps: string[] = [];
-      try {
-        const config = await adapter.readConfig("user");
-        mcps = extractConfiguredMcpIds(config);
-      } catch {
-        mcps = [];
+      const discoveredMcps: string[] = [];
+      for (const scope of getFeatureScopes(adapter, "mcp")) {
+        try {
+          const config = await adapter.readConfig(
+            scope,
+            scope === "project" ? projectRoot : undefined,
+          );
+          discoveredMcps.push(...extractConfiguredMcpIds(config));
+        } catch {
+          // Ignore unreadable or absent configs and continue with the other scope.
+        }
       }
+      const mcps = [...new Set(discoveredMcps)];
       if (mcps.length > 0) {
         hasContent = true;
         lines.push(`  MCP Servers (${mcps.length}): ${mcps.map((m) => chalk.green(m)).join(", ")}`);

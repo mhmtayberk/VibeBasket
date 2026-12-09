@@ -65,11 +65,11 @@ export class CursorAdapter extends BaseAdapter {
         : path.join(os.homedir(), ".cursor", "rules");
     const result = createManagedContentResult();
     for (const rule of rules) {
-      const content = `# ${rule.displayName}\n\n${rule.content}`;
+      const content = `---\nalwaysApply: true\n---\n\n# ${rule.displayName}\n\n${rule.content.trim()}\n`;
       const writeResult = await upsertManagedTextFile({
         ...(scope === "project" && projectRoot ? { trustedRoot: projectRoot } : {}),
         registryDir: baseDir,
-        targetFile: path.join(baseDir, `${rule.id}.md`),
+        targetFile: path.join(baseDir, `${rule.id}.mdc`),
         kind: "rule",
         id: rule.id,
         content,
