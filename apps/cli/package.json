@@ -32,6 +32,9 @@
   },
   "keywords": ["vibebasket", "mcp", "ai-ide", "cli"],
   "license": "MIT",
+  "engines": {
+    "node": ">=22.22.2"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@inquirer/prompts": "^8.8.2",
