@@ -103,11 +103,31 @@ function renderOpenCodeJsonSnippet() {
   return JSON.stringify(
     {
       mcp: {
-        [VIBEBASKET_MCP_SERVER_ID]: {
-          type: "local",
-          enabled: true,
-          command: [VIBEBASKET_LOCAL_MCP_COMMAND, ...VIBEBASKET_LOCAL_MCP_ARGS],
-          environment: { ...VIBEBASKET_LOCAL_MCP_ENV },
+        servers: {
+          [VIBEBASKET_MCP_SERVER_ID]: {
+            type: "local",
+            disabled: false,
+            command: [VIBEBASKET_LOCAL_MCP_COMMAND, ...VIBEBASKET_LOCAL_MCP_ARGS],
+            environment: { ...VIBEBASKET_LOCAL_MCP_ENV },
+          },
+        },
+      },
+    },
+    null,
+    2,
+  );
+}
+
+function renderNestedMcpServersJsonSnippet() {
+  return JSON.stringify(
+    {
+      mcp: {
+        servers: {
+          [VIBEBASKET_MCP_SERVER_ID]: {
+            command: VIBEBASKET_LOCAL_MCP_COMMAND,
+            args: [...VIBEBASKET_LOCAL_MCP_ARGS],
+            env: { ...VIBEBASKET_LOCAL_MCP_ENV },
+          },
         },
       },
     },
@@ -195,10 +215,18 @@ export function getLocalVibeBasketMcpSnippet(targetId: IdeId): LocalMcpSnippet {
     case "opencode":
       return {
         format: "json",
-        rootField: "mcp",
+        rootField: "mcp.servers",
         snippet: renderOpenCodeJsonSnippet(),
         mergeStrategyNote:
-          "Merge this fragment into the top-level mcp object. Keep existing OpenCode config keys untouched.",
+          "Merge this fragment into mcp.servers. Keep existing OpenCode config keys and servers untouched.",
+      };
+    case "openclaw":
+      return {
+        format: "json",
+        rootField: "mcp.servers",
+        snippet: renderNestedMcpServersJsonSnippet(),
+        mergeStrategyNote:
+          "Merge this fragment into the nested mcp.servers object and preserve unrelated OpenClaw settings.",
       };
     case "vscode":
       return {
@@ -211,10 +239,10 @@ export function getLocalVibeBasketMcpSnippet(targetId: IdeId): LocalMcpSnippet {
     case "ante":
       return {
         format: "json",
-        rootField: "mcp_servers",
-        snippet: renderJsonSnippet("mcp_servers"),
+        rootField: "mcpServers",
+        snippet: renderJsonSnippet("mcpServers"),
         mergeStrategyNote:
-          "Merge this fragment into Ante's mcp_servers map and preserve unrelated settings.",
+          "Merge this fragment into Ante's mcpServers map and preserve unrelated entries.",
       };
     case "autohand":
       return {

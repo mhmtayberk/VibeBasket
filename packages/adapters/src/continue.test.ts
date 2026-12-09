@@ -39,7 +39,7 @@ describe("ContinueAdapter", () => {
     expect(result.mcpServers.find((server) => server.name === "new-mcp")?.command).toBe("npx");
   });
 
-  it("should write prompt files and register them in config.yaml", async () => {
+  it("should write native skill directories with valid SKILL.md files", async () => {
     const adapter = new ContinueAdapter();
     const projectRoot = path.join(os.tmpdir(), `continue-test-${Date.now()}`);
     await fs.mkdir(projectRoot, { recursive: true });
@@ -70,29 +70,21 @@ describe("ContinueAdapter", () => {
 
       await adapter.applySkills(skills, "project", projectRoot);
 
-      const inlineFile = path.join(projectRoot, ".continue", "prompts", "inline-skill.prompt");
-      const githubFile = path.join(projectRoot, ".continue", "prompts", "github-skill.prompt");
-      const configFile = path.join(projectRoot, ".continue", "config.yaml");
+      const inlineFile = path.join(projectRoot, ".continue", "skills", "inline-skill", "SKILL.md");
+      const githubFile = path.join(projectRoot, ".continue", "skills", "github-skill", "SKILL.md");
 
       const inlineContent = await fs.readFile(inlineFile, "utf8");
-      expect(inlineContent).toContain("name: Inline Skill");
-      expect(inlineContent).toContain("invokable: true");
+      expect(inlineContent).toContain("name: inline-skill");
+      expect(inlineContent).toContain('description: "Inline Skill"');
       expect(inlineContent).toContain("System instruction content");
 
       const githubContent = await fs.readFile(githubFile, "utf8");
-      expect(githubContent).toContain("name: GitHub Skill");
+      expect(githubContent).toContain("name: github-skill");
       expect(githubContent).toContain("user/repo/skills/test");
 
-      const configContent = await fs.readFile(configFile, "utf8");
-      expect(configContent).toContain("prompts:");
-      expect(configContent).toContain(`file://${inlineFile}`);
-      expect(configContent).toContain(`file://${githubFile}`);
-
       await adapter.applySkills(skills, "project", projectRoot);
-      const filesAfterSecondApply = await fs.readdir(path.dirname(configFile));
-      expect(filesAfterSecondApply.filter((file) => file.startsWith("config.yaml.bak."))).toEqual(
-        [],
-      );
+      const filesAfterSecondApply = await fs.readdir(path.dirname(inlineFile));
+      expect(filesAfterSecondApply.filter((file) => file.startsWith("SKILL.md.bak."))).toEqual([]);
     } finally {
       await fs.rm(projectRoot, { recursive: true, force: true });
     }

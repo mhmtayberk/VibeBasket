@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { McpEntry, SkillEntry } from "../../core/src/manifest.js";
 import { HermesAdapter } from "./hermes.js";
 import type { McpConfigResult } from "./mcp-utils";
@@ -12,6 +12,10 @@ type HermesInternals = {
 };
 
 describe("HermesAdapter", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should preserve the canonical shape of servers without args or env", () => {
     const adapter = new HermesAdapter();
     const adapterWithInternals = adapter as unknown as HermesInternals;
@@ -80,10 +84,11 @@ describe("HermesAdapter", () => {
     expect(serialized).toContain('command: "npx"');
   });
 
-  it("should write .hermesrules correctly", async () => {
+  it("should write native user skills with valid SKILL.md frontmatter", async () => {
     const adapter = new HermesAdapter();
     const projectRoot = path.join(os.tmpdir(), `hermes-test-${Date.now()}`);
     await fs.mkdir(projectRoot, { recursive: true });
+    vi.spyOn(os, "homedir").mockReturnValue(projectRoot);
 
     try {
       const skills: SkillEntry[] = [
@@ -98,13 +103,14 @@ describe("HermesAdapter", () => {
         },
       ];
 
-      await adapter.applySkills(skills, "project", projectRoot);
+      await adapter.applySkills(skills, "user");
 
-      const rulesFile = path.join(projectRoot, ".hermesrules");
-      const rulesContent = await fs.readFile(rulesFile, "utf8");
+      const skillFile = path.join(projectRoot, ".hermes", "skills", "test-skill", "SKILL.md");
+      const skillContent = await fs.readFile(skillFile, "utf8");
 
-      expect(rulesContent).toContain("Skill: Hermes Skill (test-skill)");
-      expect(rulesContent).toContain("Hermes system instructions content.");
+      expect(skillContent).toContain("name: test-skill");
+      expect(skillContent).toContain('description: "Hermes Skill"');
+      expect(skillContent).toContain("Hermes system instructions content.");
 
       // Idempotency check with updates
       const updatedSkills: SkillEntry[] = [
@@ -118,8 +124,8 @@ describe("HermesAdapter", () => {
           verified: true,
         },
       ];
-      await adapter.applySkills(updatedSkills, "project", projectRoot);
-      const afterUpdate = await fs.readFile(rulesFile, "utf8");
+      await adapter.applySkills(updatedSkills, "user");
+      const afterUpdate = await fs.readFile(skillFile, "utf8");
       expect(afterUpdate).toContain("Updated Hermes system content.");
       expect(afterUpdate).not.toContain("Hermes system instructions content.");
     } finally {

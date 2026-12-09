@@ -6,7 +6,7 @@ import { BaseAdapter } from "./base-adapter";
 import { resolveSecretInterpolations } from "./mcp-utils";
 
 interface AnteConfig {
-  mcp_servers?: Record<string, Record<string, unknown>>;
+  mcpServers?: Record<string, Record<string, unknown>>;
   [key: string]: unknown;
 }
 
@@ -22,18 +22,9 @@ export class AnteAdapter extends BaseAdapter {
     return resolveAnteHomeDir();
   }
 
-  configPath(scope: Scope = "user"): string {
-    if (scope !== "user") throw new Error("Ante MCP only supports user scope auto-apply.");
-    return path.join(this.homeDir(), "settings.json");
-  }
-
-  override async readConfig(): Promise<unknown> {
-    const current = (await super.readConfig("user")) as Record<string, unknown>;
-    return {
-      ...current,
-      mcp_servers:
-        (current.mcp_servers as Record<string, Record<string, unknown>> | undefined) ?? {},
-    } satisfies AnteConfig;
+  configPath(scope: Scope = "user", projectRoot?: string): string {
+    if (scope === "project") return path.join(requireProjectRoot(projectRoot), ".mcp.json");
+    return path.join(this.homeDir(), "mcp.json");
   }
 
   async applySkills(skills: SkillEntry[], scope: Scope, projectRoot?: string) {
@@ -50,20 +41,20 @@ export class AnteAdapter extends BaseAdapter {
     secrets: Record<string, string>,
     opts: { force: boolean },
   ): unknown {
-    const current = (config as AnteConfig) || { mcp_servers: {} };
-    const next = { ...(current.mcp_servers || {}) };
+    const current = (config as AnteConfig) || { mcpServers: {} };
+    const next = { ...(current.mcpServers || {}) };
 
     for (const mcp of mcps) {
       if (next[mcp.id] && !opts.force) continue;
       if (mcp.runtime === "remote") {
+        const headers = resolveSecretInterpolations(mcp.headers ?? {}, secrets);
         next[mcp.id] = {
-          transport: "streamable-http",
           ...(mcp.url ? { url: mcp.url } : {}),
+          ...(Object.keys(headers).length > 0 ? { headers } : {}),
         };
       } else {
         const env = resolveSecretInterpolations(mcp.env, secrets);
         next[mcp.id] = {
-          transport: "stdio",
           command: mcp.command || mcp.runtime,
           args: mcp.args,
           ...(Object.keys(env).length > 0 ? { env } : {}),
@@ -71,7 +62,7 @@ export class AnteAdapter extends BaseAdapter {
       }
     }
 
-    return { ...current, mcp_servers: next } satisfies AnteConfig;
+    return { ...current, mcpServers: next } satisfies AnteConfig;
   }
 
   postInstallHint(): string {

@@ -149,66 +149,73 @@ export function DocsTabAdapters({ locale }: { locale: AppLocale }) {
                 {
                   name: "Gemini CLI",
                   color: "#4285F4",
-                  config: "~/.gemini/settings.json or .gemini/settings.json + .gemini/skills/",
-                  capabilityLabel: "MCP + Skills",
-                  note: "Gemini CLI reads MCP settings from settings.json and discovers skills from .gemini/skills/ at user or workspace scope.",
+                  config:
+                    "~/.gemini/settings.json or .gemini/settings.json + .gemini/skills/ + GEMINI.md",
+                  capabilityLabel: "MCP + Skills + Rules",
+                  note: "Gemini CLI reads MCP settings from settings.json, discovers .gemini/skills/, and loads persistent instructions from GEMINI.md.",
                 },
                 {
                   name: "Codex CLI",
                   color: "#10A37F",
-                  config: "~/.codex/config.toml or .codex/config.toml",
-                  capabilityLabel: "MCP",
-                  note: "Codex CLI uses a TOML-formatted config for both user and trusted project scope. Remote MCP servers must serialize into Codex's native HTTP fields.",
+                  config:
+                    "~/.codex/config.toml or .codex/config.toml + ~/.agents/skills/ or .agents/skills/ + AGENTS.md",
+                  capabilityLabel: "MCP + Skills + Rules",
+                  note: "Codex CLI uses TOML MCP config, Agent Skills directories, and managed AGENTS.md instruction blocks at user or trusted project scope.",
                 },
                 {
                   name: "Antigravity",
                   color: "#a0fdda",
-                  config: "~/.gemini/antigravity/mcp_config.json",
-                  capabilityLabel: "MCP",
-                  note: "Google Gemini's Antigravity agent reads MCP config from its own scoped path.",
+                  config:
+                    "~/.gemini/config/mcp_config.json or .agents/mcp_config.json + .agents/skills/ + .agents/rules/",
+                  capabilityLabel: "MCP + Skills + Rules",
+                  note: "Antigravity uses serverUrl for remote MCP servers, native Agent Skills paths, and project rules under .agents/rules/.",
                 },
                 {
                   name: "Zed",
                   color: "#084994",
                   config:
                     "~/.config/zed/settings.json (context_servers) + ~/.agents/skills/ or .agents/skills/",
-                  capabilityLabel: "MCP + Skills",
-                  note: "Zed uses context_servers inside settings.json and documents global/project Agent Skills under ~/.agents/skills/ and .agents/skills/.",
+                  capabilityLabel: "MCP + Skills + Rules",
+                  note: "Zed uses context_servers inside settings.json, Agent Skills directories, and AGENTS.md instructions.",
                 },
                 {
                   name: "JetBrains Junie",
                   color: "#FF318C",
-                  config: "~/.junie/mcp/mcp.json or .junie/mcp/mcp.json",
-                  capabilityLabel: "MCP",
-                  note: "JetBrains Junie currently uses a dedicated .junie/mcp/mcp.json surface for user or project MCP configuration.",
+                  config:
+                    "~/.junie/mcp/mcp.json or .junie/mcp/mcp.json + .junie/skills/ + .junie/rules/",
+                  capabilityLabel: "MCP + Skills + Rules",
+                  note: "JetBrains Junie uses dedicated MCP, Agent Skills, and Markdown rules directories at user or project scope.",
                 },
                 {
                   name: "Kiro",
                   color: "#5B4FE9",
-                  config: "~/.kiro/settings/mcp.json + ~/.kiro/skills/ or .kiro/skills/",
-                  capabilityLabel: "MCP + Skills",
-                  note: "Kiro stores MCP config in .kiro/settings/mcp.json and documents both global and workspace-scoped agent skills under .kiro/skills/.",
+                  config:
+                    "~/.kiro/settings/mcp.json + ~/.kiro/skills/ or .kiro/skills/ + .kiro/steering/",
+                  capabilityLabel: "MCP + Skills + Rules",
+                  note: "Kiro stores MCP config and Agent Skills under .kiro and loads persistent project guidance from steering files.",
                 },
                 {
                   name: "Cline CLI",
                   color: "#5C6BC0",
-                  config: "~/.cline/data/settings/cline_mcp_settings.json",
-                  capabilityLabel: "MCP",
-                  note: "Cline CLI reads its own MCP settings file from the CLI data directory. Skills/rules auto-apply is intentionally not advertised yet.",
+                  config:
+                    "~/.cline/data/settings/cline_mcp_settings.json + ~/.cline/skills/ or .cline/skills/ + .cline/rules/",
+                  capabilityLabel: "MCP + Skills + Rules",
+                  note: "Cline CLI reads its MCP settings at user scope and discovers native skills and rules at user or project scope.",
                 },
                 {
                   name: "DeepSeek-TUI",
                   color: "#1C6EF2",
                   config: "~/.deepseek/mcp.json",
-                  capabilityLabel: "MCP",
-                  note: "DeepSeek-TUI reads MCP configuration from its scoped home directory. Skills/rules auto-apply is not yet supported.",
+                  capabilityLabel: "MCP + Skills",
+                  note: "The community DeepSeek-TUI reads MCP configuration and Agent Skills from its scoped home directory.",
                 },
                 {
                   name: "Continue",
                   color: "#00E5FF",
-                  config: "~/.continue/config.yaml + .continue/prompts/*.prompt",
-                  capabilityLabel: "MCP + Skills",
-                  note: "Continue's current config surface is config.yaml. MCP servers serialize into the documented mcpServers YAML list, while VibeBasket writes prompt files and registers them under prompts.",
+                  config:
+                    "~/.continue/config.yaml + ~/.continue/skills/ or .continue/skills/ + .continue/rules/",
+                  capabilityLabel: "MCP + Skills + Rules",
+                  note: "Continue keeps MCP servers in config.yaml and discovers native Agent Skills and project rules from .continue directories.",
                 },
                 {
                   name: "Roo Code",
@@ -221,23 +228,25 @@ export function DocsTabAdapters({ locale }: { locale: AppLocale }) {
                 {
                   name: "Hermes",
                   color: "#FFD600",
-                  config: "~/.hermes/config.yaml + .hermesrules",
+                  config: "~/.hermes/config.yaml + ~/.hermes/skills/",
                   capabilityLabel: "MCP + Skills",
-                  note: "MCP servers merge into the YAML config. Rules and skills are written into .hermesrules using idempotent block delimiters.",
+                  note: "MCP servers merge into the YAML config and skills are installed as native SKILL.md packages under ~/.hermes/skills/.",
                 },
                 {
                   name: "OpenClaw",
                   color: "#E040FB",
-                  config: "~/.openclaw/openclaw.json + .openclawrules",
+                  config:
+                    "~/.openclaw/openclaw.json (mcp.servers) + ~/.openclaw/skills/ or .agents/skills/",
                   capabilityLabel: "MCP + Skills",
-                  note: "MCP entries merge into the JSON config. Rules and skills are written into .openclawrules using idempotent block delimiters.",
+                  note: "MCP entries merge into nested mcp.servers and skills are installed into native user or project Agent Skills directories.",
                 },
                 {
                   name: "GitHub Copilot",
                   color: "#FF1744",
-                  config: ".mcp.json + .github/copilot-instructions.md",
+                  config:
+                    "~/.copilot/mcp-config.json or .mcp.json + ~/.copilot/skills/ or .github/skills/ + .github/copilot-instructions.md",
                   capabilityLabel: "MCP + Skills + Rules",
-                  note: "Portable MCP entries are written to .mcp.json; rules and skills remain in Copilot's project instructions file.",
+                  note: "GitHub Copilot uses native user/project MCP files, Agent Skills packages, and project instructions for rules.",
                 },
                 {
                   name: "Void Editor",
@@ -256,9 +265,9 @@ export function DocsTabAdapters({ locale }: { locale: AppLocale }) {
                 {
                   name: "Cortex Code",
                   color: "#29B6F6",
-                  config: "~/.snowflake/cortex/mcp.json + .cortex/skills/",
+                  config: "~/.snowflake/cortex/mcp.json + .snowflake/cortex/skills/",
                   capabilityLabel: "MCP + Skills",
-                  note: "Snowflake's Cortex Code agent. MCP entries merge into the cortex JSON config. Skills are written as individual Markdown files under .cortex/skills/.",
+                  note: "Cortex Code merges MCP entries into its JSON config and discovers project skills as SKILL.md packages under .snowflake/cortex/skills/.",
                 },
                 {
                   name: "Goose",
@@ -270,16 +279,16 @@ export function DocsTabAdapters({ locale }: { locale: AppLocale }) {
                 {
                   name: "IBM Bob",
                   color: "#052FAD",
-                  config: "~/.bob/mcp_settings.json or .bob/mcp.json",
+                  config: "~/.bob/settings/mcp.json or .bob/mcp.json + .bob/skills/",
                   capabilityLabel: "MCP + Skills",
-                  note: "IBM Bob supports both user-global and project-scoped MCP config. Skills are written under .bob/skills/ as Markdown files.",
+                  note: "IBM Bob supports user and project MCP config. Skills are installed as folder-based SKILL.md packages under .bob/skills/.",
                 },
                 {
                   name: "CodeBuddy",
                   color: "#00BCD4",
                   config: "~/.codebuddy/.mcp.json or .mcp.json",
                   capabilityLabel: "MCP + Skills",
-                  note: "Tencent Cloud CodeBuddy reads MCP config from user or project scope. Skills are written under .codebuddy/skills/ as Markdown files.",
+                  note: "Tencent Cloud CodeBuddy reads MCP config from user or project scope. Skills are installed as folder-based SKILL.md packages under .codebuddy/skills/.",
                 },
                 {
                   name: "OpenCode",
@@ -287,14 +296,15 @@ export function DocsTabAdapters({ locale }: { locale: AppLocale }) {
                   config:
                     "~/.config/opencode/opencode.json or opencode.json + .opencode/skills/ + AGENTS.md",
                   capabilityLabel: "MCP + Skills + Rules",
-                  note: "OpenCode uses the mcp object in opencode.json, plus .opencode/skills and AGENTS.md for reusable behavior. Reload the TUI after applying.",
+                  note: "OpenCode uses nested mcp.servers in opencode.json, plus .opencode/skills and AGENTS.md for reusable behavior. Legacy direct MCP entries are migrated safely.",
                 },
                 {
                   name: "Ante",
                   color: "#A0FDDA",
-                  config: "~/.ante/settings.json (mcp_servers) + ~/.ante/skills/ or .ante/skills/",
+                  config:
+                    "~/.ante/mcp.json or .mcp.json (mcpServers) + ~/.ante/skills/ or .ante/skills/",
                   capabilityLabel: "MCP + Skills",
-                  note: "Ante keeps MCP at user scope and discovers Agent Skills from native user or project directories.",
+                  note: "Ante reads Claude-compatible mcpServers at user or project scope and discovers native Agent Skills from both scopes.",
                 },
                 {
                   name: "Trae",

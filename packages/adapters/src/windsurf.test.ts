@@ -38,7 +38,7 @@ describe("WindsurfAdapter", () => {
     );
     expect(writeSpy).toHaveBeenCalledWith(
       path.join("/tmp/workspace/.windsurf/skills/skill-postgresql-helper", "SKILL.md"),
-      expect.stringContaining("name: PostgreSQL Helper"),
+      expect.stringContaining("name: skill-postgresql-helper"),
       "utf8",
     );
   });

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { McpEntry, RuleEntry, SkillEntry } from "../../core/src/manifest.js";
 import { AnteAdapter } from "./ante.js";
 import { AutohandAdapter } from "./autohand.js";
-import { CrushAdapter } from "./crush.js";
+import { CrushAdapter, resolveCrushSkillDir } from "./crush.js";
 import { OMP_MCP_SCHEMA_URL, OmpAdapter } from "./omp.js";
 import { QoderAdapter } from "./qoder.js";
 import { TraeAdapter } from "./trae.js";
@@ -44,7 +44,7 @@ interface StandardConfigResult {
 
 interface AnteConfigResult {
   theme: string;
-  mcp_servers: Record<string, { env?: Record<string, string> }>;
+  mcpServers: Record<string, { env?: Record<string, string>; headers?: Record<string, string> }>;
 }
 
 interface AutohandConfigResult {
@@ -75,7 +75,8 @@ describe("2026 target adapters", () => {
   });
 
   it("uses verified target paths and rejects unsupported Trae user scope", () => {
-    expect(new AnteAdapter().configPath()).toBe(path.join(os.homedir(), ".ante", "settings.json"));
+    expect(new AnteAdapter().configPath()).toBe(path.join(os.homedir(), ".ante", "mcp.json"));
+    expect(new AnteAdapter().configPath("project", "/tmp/demo")).toBe("/tmp/demo/.mcp.json");
     expect(new TraeAdapter().configPath("project", "/tmp/demo")).toBe("/tmp/demo/.trae/mcp.json");
     expect(() => new TraeAdapter().configPath("user")).toThrow(/only supports project/);
     expect(new QoderAdapter().configPath("project", "/tmp/demo")).toBe("/tmp/demo/.mcp.json");
@@ -119,14 +120,14 @@ describe("2026 target adapters", () => {
 
   it("merges Ante and Autohand without replacing unrelated configuration", () => {
     const ante = new AnteAdapter().applyMcps(
-      { theme: "dark", mcp_servers: { existing: { command: "old" } } },
+      { theme: "dark", mcpServers: { existing: { command: "old" } } },
       [localMcp],
       { TOKEN: "resolved" },
       { force: false },
     ) as AnteConfigResult;
     expect(ante.theme).toBe("dark");
-    expect(ante.mcp_servers.existing).toBeDefined();
-    expect(ante.mcp_servers.ctx7).toMatchObject({ env: { TOKEN: "resolved" } });
+    expect(ante.mcpServers.existing).toBeDefined();
+    expect(ante.mcpServers.ctx7).toMatchObject({ env: { TOKEN: "resolved" } });
 
     const autohand = new AutohandAdapter().applyMcps(
       {
@@ -143,6 +144,32 @@ describe("2026 target adapters", () => {
       "existing",
       "ctx7",
     ]);
+  });
+
+  it("writes Ante remote MCP headers in the documented mcpServers shape", () => {
+    const next = new AnteAdapter().applyMcps(
+      { mcpServers: {} },
+      [
+        {
+          id: "remote-docs",
+          displayName: "Remote Docs",
+          runtime: "remote",
+          url: "https://example.com/mcp",
+          args: [],
+          env: {},
+          headers: { Authorization: "Bearer ${secret:TOKEN}" },
+          requiredSecrets: ["TOKEN"],
+          verified: true,
+        },
+      ],
+      { TOKEN: "resolved" },
+      { force: false },
+    ) as AnteConfigResult;
+
+    expect(next.mcpServers["remote-docs"]).toEqual({
+      url: "https://example.com/mcp",
+      headers: { Authorization: "Bearer resolved" },
+    });
   });
 
   it("creates idempotent, shell-quoted Crush managed blocks", () => {
@@ -163,6 +190,13 @@ describe("2026 target adapters", () => {
     const forced = adapter.applyMcps(first, [localMcp], { TOKEN: "replacement" }, { force: true });
     expect(String(forced)).toContain("replacement");
     expect(String(forced)).not.toContain(`'a'\"'\"'b'`);
+  });
+
+  it("uses Crush's documented Windows global skill directory", () => {
+    vi.stubEnv("LOCALAPPDATA", "C:\\Users\\tester\\AppData\\Local");
+    expect(resolveCrushSkillDir("win32")).toBe(
+      path.join("C:\\Users\\tester\\AppData\\Local", "crush", "skills"),
+    );
   });
 
   it("installs new-target skills into each native project directory idempotently", async () => {

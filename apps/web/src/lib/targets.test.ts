@@ -47,12 +47,12 @@ describe("TARGET_OPTIONS", () => {
     }
   });
 
-  it("adds DeepSeek-TUI as supported with MCP-only positioning", () => {
+  it("adds the community DeepSeek-TUI with MCP and Skill support", () => {
     expect(TARGET_OPTIONS.find((target) => target.id === "deepseek-tui")).toEqual(
       expect.objectContaining({
-        label: "DeepSeek-TUI",
+        label: "DeepSeek-TUI (Community)",
         status: "supported",
-        note: expect.stringContaining("MCP config only"),
+        note: expect.stringContaining("~/.deepseek/skills"),
       }),
     );
     expect(TARGET_OPTIONS.some((target) => target.label === "DeepCode")).toBe(false);
@@ -62,14 +62,17 @@ describe("TARGET_OPTIONS", () => {
 
 describe("target feature scopes", () => {
   it("counts only adapters that really implement skills and rules", () => {
-    expect(SKILLS_SUPPORTED_TARGET_COUNT).toBe(22);
-    expect(RULES_SUPPORTED_TARGET_COUNT).toBe(9);
+    expect(SKILLS_SUPPORTED_TARGET_COUNT).toBe(27);
+    expect(RULES_SUPPORTED_TARGET_COUNT).toBe(17);
   });
 
-  it("keeps Ante MCP user-only while allowing skills at both scopes", () => {
-    expect(getSharedTargetScopes(["ante"], { mcp: true })).toEqual(["user"]);
+  it("supports Ante MCP and skills at user and project scope", () => {
+    expect(getSharedTargetScopes(["ante"], { mcp: true })).toEqual(["user", "project"]);
     expect(getSharedTargetScopes(["ante"], { skills: true })).toEqual(["user", "project"]);
-    expect(getSharedTargetScopes(["ante"], { mcp: true, skills: true })).toEqual(["user"]);
+    expect(getSharedTargetScopes(["ante"], { mcp: true, skills: true })).toEqual([
+      "user",
+      "project",
+    ]);
   });
 
   it("keeps Trae MCP and rules project-only while allowing skills at both scopes", () => {
@@ -79,8 +82,12 @@ describe("target feature scopes", () => {
     expect(resolvePreferredBundleScope(["trae"], { mcp: true, skills: true })).toBe("project");
   });
 
-  it("rejects a mixed scope that cannot satisfy every selected target and feature", () => {
-    expect(getSharedTargetScopes(["ante", "trae"], { mcp: true, skills: true })).toEqual([]);
-    expect(resolvePreferredBundleScope(["ante", "trae"], { mcp: true, skills: true })).toBeNull();
+  it("chooses project scope when Ante is combined with project-scoped Trae MCP", () => {
+    expect(getSharedTargetScopes(["ante", "trae"], { mcp: true, skills: true })).toEqual([
+      "project",
+    ]);
+    expect(resolvePreferredBundleScope(["ante", "trae"], { mcp: true, skills: true })).toBe(
+      "project",
+    );
   });
 });

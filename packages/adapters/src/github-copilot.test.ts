@@ -16,9 +16,9 @@ describe("GitHubCopilotAdapter", () => {
     await fs.rm(tempDir, { recursive: true, force: true });
   });
 
-  it("should enforce project-only scope", () => {
+  it("should resolve native user and portable project MCP paths", () => {
     const adapter = new GitHubCopilotAdapter();
-    expect(() => adapter.configPath("user")).toThrow(/only supports 'project'/);
+    expect(adapter.configPath("user")).toBe(path.join(os.homedir(), ".copilot", "mcp-config.json"));
     expect(adapter.configPath("project", tempDir)).toBe(path.join(tempDir, ".mcp.json"));
   });
 
@@ -48,7 +48,7 @@ describe("GitHubCopilotAdapter", () => {
     expect(next.unrelated).toBe(true);
   });
 
-  it("should apply skills inside .github/copilot-instructions.md with correct delimiters", async () => {
+  it("should apply native project skills under .github/skills", async () => {
     const adapter = new GitHubCopilotAdapter();
     const skills: SkillEntry[] = [
       {
@@ -64,12 +64,12 @@ describe("GitHubCopilotAdapter", () => {
 
     await adapter.applySkills(skills, "project", tempDir);
 
-    const file = path.join(tempDir, ".github", "copilot-instructions.md");
+    const file = path.join(tempDir, ".github", "skills", "copilot-skill", "SKILL.md");
     const content = await fs.readFile(file, "utf8");
 
-    expect(content).toContain("# >>> VIBEBASKET START: copilot-skill <<<");
+    expect(content).toContain("name: copilot-skill");
+    expect(content).toContain('description: "Copilot Test Skill"');
     expect(content).toContain("Always write clean code.");
-    expect(content).toContain("# >>> VIBEBASKET END: copilot-skill <<<");
   });
 
   it("should be idempotent and update existing blocks instead of duplicating", async () => {
@@ -98,14 +98,16 @@ describe("GitHubCopilotAdapter", () => {
     firstSkill.source = { type: "inline", content: "Always write perfect code." };
     await adapter.applySkills(skills, "project", tempDir);
 
-    const file = path.join(tempDir, ".github", "copilot-instructions.md");
+    const file = path.join(tempDir, ".github", "skills", "copilot-skill", "SKILL.md");
     const content = await fs.readFile(file, "utf8");
 
-    // Check that we have exactly one block of the skill
-    const occurrences = (content.match(/VIBEBASKET START/g) || []).length;
-    expect(occurrences).toBe(1);
     expect(content).toContain("Always write perfect code.");
     expect(content).not.toContain("Always write clean code.");
+    const skillDir = path.dirname(file);
+    const backups = (await fs.readdir(skillDir)).filter((entry) =>
+      entry.startsWith("SKILL.md.bak."),
+    );
+    expect(backups).toHaveLength(1);
   });
 
   it("should apply rules safely alongside skills", async () => {
@@ -124,7 +126,7 @@ describe("GitHubCopilotAdapter", () => {
     const file = path.join(tempDir, ".github", "copilot-instructions.md");
     const content = await fs.readFile(file, "utf8");
 
-    expect(content).toContain("# >>> VIBEBASKET START: copilot-rule <<<");
+    expect(content).toContain("<!-- >>> VIBEBASKET START: copilot-rule <<< -->");
     expect(content).toContain("Rule context details.");
   });
 
@@ -134,20 +136,20 @@ describe("GitHubCopilotAdapter", () => {
     await fs.symlink(outsideDir, path.join(tempDir, ".github"));
 
     try {
-      await expect(
-        adapter.applySkills(
-          [
-            {
-              id: "copilot-skill",
-              displayName: "Copilot Test Skill",
-              source: { type: "inline", content: "Do not escape the project." },
-              verified: true,
-            },
-          ],
-          "project",
-          tempDir,
-        ),
-      ).rejects.toThrow(/symbolic link/i);
+      const result = await adapter.applySkills(
+        [
+          {
+            id: "copilot-skill",
+            displayName: "Copilot Test Skill",
+            source: { type: "inline", content: "Do not escape the project." },
+            verified: true,
+          },
+        ],
+        "project",
+        tempDir,
+      );
+      expect(result.skipped).toHaveLength(1);
+      expect(result.skipped[0]?.reason).toMatch(/symbolic link/i);
       await expect(fs.readdir(outsideDir)).resolves.toEqual([]);
     } finally {
       await fs.rm(outsideDir, { recursive: true, force: true });

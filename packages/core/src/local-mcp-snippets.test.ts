@@ -36,8 +36,16 @@ describe("local MCP snippets", () => {
     });
     expect(getLocalVibeBasketMcpSnippet("ante")).toMatchObject({
       format: "json",
-      rootField: "mcp_servers",
+      rootField: "mcpServers",
     });
+
+    const openCode = getLocalVibeBasketMcpSnippet("opencode");
+    expect(openCode.rootField).toBe("mcp.servers");
+    expect(openCode.snippet).toContain('"disabled": false');
+
+    const openClaw = getLocalVibeBasketMcpSnippet("openclaw");
+    expect(openClaw.rootField).toBe("mcp.servers");
+    expect(openClaw.snippet).toContain('"servers"');
 
     const autohand = getLocalVibeBasketMcpSnippet("autohand");
     expect(autohand.rootField).toBe("mcp.servers");

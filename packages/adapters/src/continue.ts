@@ -1,15 +1,9 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
-import type { McpEntry, Scope, SkillEntry } from "../../core/src/manifest.js";
+import type { McpEntry, RuleEntry, Scope, SkillEntry } from "../../core/src/manifest.js";
+import { applyAgentSkills, applyAlwaysRules } from "./agent-content";
 import { BaseAdapter } from "./base-adapter";
-import {
-  appendManagedContentResult,
-  createManagedContentResult,
-  matchesManagedContent,
-  upsertManagedTextFile,
-} from "./managed-installs";
 import { hasErrorCode, resolveSecretInterpolations } from "./mcp-utils";
 
 interface ContinuePromptReference {
@@ -122,51 +116,16 @@ export class ContinueAdapter extends BaseAdapter {
   }
 
   async applySkills(skills: SkillEntry[], scope: Scope, projectRoot?: string) {
-    const configFile = this.configPath(scope, projectRoot);
-    const promptsDir = path.join(path.dirname(configFile), "prompts");
-    const result = createManagedContentResult();
+    const baseDir =
+      scope === "project"
+        ? path.join(requireProjectRoot(projectRoot), ".continue", "skills")
+        : path.join(os.homedir(), ".continue", "skills");
+    return applyAgentSkills(skills, baseDir, scope === "project" ? projectRoot : undefined);
+  }
 
-    const config = (await this.readConfig(scope, projectRoot)) as ContinueConfig;
-    const existingPromptRefs = new Set((config.prompts || []).map((prompt) => prompt.uses));
-    let configChanged = false;
-
-    for (const skill of skills) {
-      let promptContent = "";
-      if (skill.source.type === "inline") {
-        promptContent = skill.source.content;
-      } else if (skill.source.type === "github") {
-        promptContent = `# ${skill.displayName}\n\nThis skill is loaded from GitHub: \`${skill.source.repo}${skill.source.path ? `/${skill.source.path}` : ""}\` (ref: \`${skill.source.ref || "main"}\`).`;
-      } else if (skill.source.type === "npm") {
-        promptContent = `# ${skill.displayName}\n\nThis skill is loaded from npm package: \`${skill.source.package}\` (version: \`${skill.source.version || "latest"}\`).`;
-      }
-      const promptPath = path.join(promptsDir, `${skill.id}.prompt`);
-      const fileBody = `---\nname: ${skill.displayName}\ninvokable: true\n---\n\n${promptContent}`;
-      appendManagedContentResult(
-        result,
-        await upsertManagedTextFile({
-          ...(scope === "project" && projectRoot ? { trustedRoot: projectRoot } : {}),
-          registryDir: promptsDir,
-          targetFile: promptPath,
-          kind: "prompt",
-          id: skill.id,
-          content: fileBody,
-          isLegacyManagedContent: (currentContent) =>
-            matchesManagedContent(currentContent, fileBody, [skill.displayName, "invokable: true"]),
-        }),
-      );
-
-      const uses = pathToFileURL(promptPath).toString();
-      if (!existingPromptRefs.has(uses)) {
-        existingPromptRefs.add(uses);
-        config.prompts = [...(config.prompts || []), { uses }];
-        configChanged = true;
-      }
-    }
-
-    if (configChanged) {
-      await this.writeConfig(scope, config, projectRoot);
-    }
-    return result;
+  async applyRules(rules: RuleEntry[], scope: Scope, projectRoot?: string) {
+    const baseDir = path.join(requireProjectRoot(projectRoot), ".continue", "rules");
+    return applyAlwaysRules(rules, baseDir, projectRoot);
   }
 
   override async writeConfig(scope: Scope, config: unknown, projectRoot?: string): Promise<void> {
@@ -411,4 +370,9 @@ export class ContinueAdapter extends BaseAdapter {
     }
     return trimmed;
   }
+}
+
+function requireProjectRoot(projectRoot?: string): string {
+  if (!projectRoot) throw new Error("projectRoot required for project scope");
+  return projectRoot;
 }

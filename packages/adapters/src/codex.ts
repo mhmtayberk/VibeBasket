@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { IdeId, McpEntry, Scope } from "../../core/src/manifest.js";
+import type { IdeId, McpEntry, RuleEntry, Scope, SkillEntry } from "../../core/src/manifest.js";
+import { applyAgentSkills, applyRulesToInstructionFile } from "./agent-content";
 import { type BasicMcpServerConfig, hasErrorCode } from "./mcp-utils";
 import { getTargetCapabilities } from "./target-capabilities";
 import type { IdeAdapter } from "./types";
@@ -338,6 +339,22 @@ export class CodexAdapter implements IdeAdapter {
     } satisfies CodexMcpConfig;
   }
 
+  async applySkills(skills: SkillEntry[], scope: Scope, projectRoot?: string) {
+    const baseDir =
+      scope === "project"
+        ? path.join(requireProjectRoot(projectRoot), ".agents", "skills")
+        : path.join(os.homedir(), ".agents", "skills");
+    return applyAgentSkills(skills, baseDir, scope === "project" ? projectRoot : undefined);
+  }
+
+  async applyRules(rules: RuleEntry[], scope: Scope, projectRoot?: string) {
+    const file =
+      scope === "project"
+        ? path.join(requireProjectRoot(projectRoot), "AGENTS.md")
+        : path.join(os.homedir(), ".codex", "AGENTS.md");
+    return applyRulesToInstructionFile(rules, file, scope === "project" ? projectRoot : undefined);
+  }
+
   async writeConfig(scope: Scope, config: unknown, projectRoot?: string): Promise<void> {
     const file = this.configPath(scope, projectRoot);
     const dir = path.dirname(file);
@@ -366,4 +383,9 @@ export class CodexAdapter implements IdeAdapter {
   postInstallHint(): string {
     return "Restart Codex CLI or the Codex IDE extension so updated MCP servers are discovered.";
   }
+}
+
+function requireProjectRoot(projectRoot?: string): string {
+  if (!projectRoot) throw new Error("projectRoot required for project scope");
+  return projectRoot;
 }

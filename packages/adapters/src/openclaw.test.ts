@@ -7,7 +7,7 @@ import type { McpConfigResult } from "./mcp-utils";
 import { OpenClawAdapter } from "./openclaw.js";
 
 describe("OpenClawAdapter", () => {
-  it("should merge new MCPs into mcp.servers key idempotently", () => {
+  it("should migrate the legacy dotted key into nested mcp.servers", () => {
     const adapter = new OpenClawAdapter();
     const config = {
       "mcp.servers": {
@@ -31,16 +31,17 @@ describe("OpenClawAdapter", () => {
     };
 
     const result = adapter.applyMcps(config, [newMcp], {}, { force: false }) as McpConfigResult & {
-      "mcp.servers": Record<string, unknown>;
+      mcp: { servers: Record<string, { command?: string } | undefined> };
     };
-    const servers = result["mcp.servers"] as Record<string, { command?: string } | undefined>;
+    const servers = result.mcp.servers;
     expect(servers.existing).toBeDefined();
     const addedMcp = servers["new-mcp"];
     expect(addedMcp).toBeDefined();
     expect(addedMcp?.command).toBe("npx");
+    expect(Object.prototype.hasOwnProperty.call(result, "mcp.servers")).toBe(false);
   });
 
-  it("should write .openclawrules correctly", async () => {
+  it("should write native project skills under .agents/skills", async () => {
     const adapter = new OpenClawAdapter();
     const projectRoot = path.join(os.tmpdir(), `openclaw-test-${Date.now()}`);
     await fs.mkdir(projectRoot, { recursive: true });
@@ -60,11 +61,11 @@ describe("OpenClawAdapter", () => {
 
       await adapter.applySkills(skills, "project", projectRoot);
 
-      const rulesFile = path.join(projectRoot, ".openclawrules");
-      const rulesContent = await fs.readFile(rulesFile, "utf8");
+      const skillFile = path.join(projectRoot, ".agents", "skills", "test-skill", "SKILL.md");
+      const skillContent = await fs.readFile(skillFile, "utf8");
 
-      expect(rulesContent).toContain("Skill: OpenClaw Skill (test-skill)");
-      expect(rulesContent).toContain("OpenClaw custom rules content.");
+      expect(skillContent).toContain("name: test-skill");
+      expect(skillContent).toContain("OpenClaw custom rules content.");
 
       // Idempotency check with updates
       const updatedSkills: SkillEntry[] = [
@@ -79,7 +80,7 @@ describe("OpenClawAdapter", () => {
         },
       ];
       await adapter.applySkills(updatedSkills, "project", projectRoot);
-      const afterUpdate = await fs.readFile(rulesFile, "utf8");
+      const afterUpdate = await fs.readFile(skillFile, "utf8");
       expect(afterUpdate).toContain("Updated OpenClaw system content.");
       expect(afterUpdate).not.toContain("OpenClaw custom rules content.");
     } finally {

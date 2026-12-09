@@ -27,10 +27,10 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "Antigravity",
     vendor: "Google",
     kind: "editor",
-    note: "Applies through the Gemini Antigravity MCP config path.",
+    note: "Backed by Antigravity MCP config plus native Agent Skills and project rules.",
     configPathHints: {
-      user: "~/.gemini/antigravity/mcp_config.json",
-      project: "<project-root>/.gemini/antigravity/mcp_config.json",
+      user: "~/.gemini/config/mcp_config.json",
+      project: "<project-root>/.agents/mcp_config.json",
     },
     mcpFieldHint: "Add an mcpServers.vibebasket entry in the JSON config.",
     postInstallHint:
@@ -52,7 +52,7 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "Cline CLI",
     vendor: "Cline",
     kind: "terminal",
-    note: "Backed by the Cline CLI MCP settings file.",
+    note: "Backed by the Cline CLI MCP settings file plus native skills and rules directories.",
     configPathHints: {
       user: "~/.cline/data/settings/cline_mcp_settings.json",
     },
@@ -60,10 +60,10 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     postInstallHint: "Restart Cline CLI or reload its MCP settings after editing the config.",
   },
   "deepseek-tui": {
-    label: "DeepSeek-TUI",
-    vendor: "DeepSeek",
+    label: "DeepSeek-TUI (Community)",
+    vendor: "DeepSeek-TUI community",
     kind: "terminal",
-    note: "Backed by DeepSeek-TUI MCP configuration.",
+    note: "Community harness backed by DeepSeek-TUI MCP configuration and user Agent Skills.",
     configPathHints: {
       user: "~/.deepseek/mcp.json",
     },
@@ -74,7 +74,7 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "Codex CLI",
     vendor: "OpenAI",
     kind: "terminal",
-    note: "Backed by user and trusted project Codex config.toml MCP configuration.",
+    note: "Backed by Codex MCP config, Agent Skills, and AGENTS.md instructions.",
     configPathHints: {
       user: "~/.codex/config.toml",
       project: "<project-root>/.codex/config.toml",
@@ -86,7 +86,7 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "Continue",
     vendor: "Continue",
     kind: "editor",
-    note: "Backed by config.yaml MCP configuration plus prompt references.",
+    note: "Backed by config.yaml MCP configuration plus native skills and project rules.",
     configPathHints: {
       user: "~/.continue/config.yaml",
       project: "<project-root>/.continue/config.yaml",
@@ -110,7 +110,7 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "Gemini CLI",
     vendor: "Google",
     kind: "terminal",
-    note: "Backed by Gemini CLI settings plus .gemini/skills discovery.",
+    note: "Backed by Gemini CLI settings, .gemini/skills, and GEMINI.md instructions.",
     configPathHints: {
       user: "~/.gemini/settings.json",
       project: "<project-root>/.gemini/settings.json",
@@ -122,7 +122,7 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "JetBrains Junie",
     vendor: "JetBrains",
     kind: "editor",
-    note: "Backed by Junie MCP configuration files.",
+    note: "Backed by Junie MCP configuration plus native skills and rules directories.",
     configPathHints: {
       user: "~/.junie/mcp/mcp.json",
       project: "<project-root>/.junie/mcp/mcp.json",
@@ -134,7 +134,7 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "Kiro",
     vendor: "Kiro",
     kind: "editor",
-    note: "Backed by Kiro MCP configuration plus documented skills directories.",
+    note: "Backed by Kiro MCP configuration, native skills, and steering rules.",
     configPathHints: {
       user: "~/.kiro/settings/mcp.json",
       project: "<project-root>/.kiro/settings/mcp.json",
@@ -170,7 +170,7 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "Zed",
     vendor: "Zed Industries",
     kind: "editor",
-    note: "Backed by Zed context server settings plus documented .agents/skills directories.",
+    note: "Backed by Zed context server settings, .agents/skills, and AGENTS.md instructions.",
     configPathHints: {
       user: "~/.config/zed/settings.json",
       project: "<project-root>/.zed/settings.json",
@@ -194,7 +194,7 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "Hermes",
     vendor: "Hermes",
     kind: "terminal",
-    note: "Backed by ~/.hermes/config.yaml MCP configuration and project-level .hermesrules.",
+    note: "Backed by ~/.hermes/config.yaml MCP configuration and native user Agent Skills.",
     configPathHints: {
       user: "~/.hermes/config.yaml",
     },
@@ -206,19 +206,20 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "OpenClaw",
     vendor: "OpenClaw",
     kind: "terminal",
-    note: "Backed by ~/.openclaw/openclaw.json MCP configuration and project-level .openclawrules.",
+    note: "Backed by nested OpenClaw MCP settings plus native user and project Agent Skills.",
     configPathHints: {
       user: "~/.openclaw/openclaw.json",
     },
-    mcpFieldHint: "Add an mcpServers.vibebasket entry in the JSON config.",
+    mcpFieldHint: "Add the vibebasket server under the nested mcp.servers object.",
     postInstallHint: "Restart OpenClaw after updating the MCP config.",
   },
   "github-copilot": {
     label: "GitHub Copilot",
     vendor: "GitHub / Microsoft",
     kind: "editor",
-    note: "Backed by portable project MCP configuration plus Copilot project instructions.",
+    note: "Backed by native user/project MCP config, Agent Skills, and project instructions.",
     configPathHints: {
+      user: "~/.copilot/mcp-config.json",
       project: "<project-root>/.mcp.json",
     },
     mcpFieldHint: "Add an mcpServers.vibebasket entry in the portable project config.",
@@ -248,7 +249,7 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "Cortex Code",
     vendor: "Snowflake",
     kind: "terminal",
-    note: "Backed by Cortex MCP config plus .cortex/skills.",
+    note: "Backed by Cortex MCP config plus project .snowflake/cortex/skills packages.",
     configPathHints: {
       user: "~/.snowflake/cortex/mcp.json",
       project: "<project-root>/.snowflake/cortex/mcp.json",
@@ -272,9 +273,9 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "IBM Bob",
     vendor: "IBM",
     kind: "editor",
-    note: "Backed by ~/.bob/mcp_settings.json and project-scoped .bob/mcp.json.",
+    note: "Backed by ~/.bob/settings/mcp.json, project .bob/mcp.json, and native skills.",
     configPathHints: {
-      user: "~/.bob/mcp_settings.json",
+      user: "~/.bob/settings/mcp.json",
       project: "<project-root>/.bob/mcp.json",
     },
     mcpFieldHint: "Add an mcpServers.vibebasket entry in the JSON config.",
@@ -296,21 +297,21 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
     label: "OpenCode",
     vendor: "Anomaly",
     kind: "terminal",
-    note: "Backed by opencode.json plus .opencode skills and AGENTS.md rules.",
+    note: "Backed by nested mcp.servers plus .opencode skills and AGENTS.md rules.",
     configPathHints: {
       user: "~/.config/opencode/opencode.json",
       project: "<project-root>/opencode.json",
     },
-    mcpFieldHint: "Add a vibebasket entry inside the top-level mcp object.",
+    mcpFieldHint: "Add a vibebasket entry inside the nested mcp.servers object.",
     postInstallHint: "Restart OpenCode or open a fresh session after updating the config.",
   },
   ante: {
     label: "Ante",
     vendor: "Antigma Labs",
     kind: "terminal",
-    note: "Backed by Ante's user MCP settings and native user/project Agent Skills paths.",
-    configPathHints: { user: "~/.ante/settings.json" },
-    mcpFieldHint: "Add the server under the mcp_servers map.",
+    note: "Backed by Ante's user/project mcpServers files and native Agent Skills paths.",
+    configPathHints: { user: "~/.ante/mcp.json", project: "<project-root>/.mcp.json" },
+    mcpFieldHint: "Add the server under the mcpServers map.",
     postInstallHint: "Restart Ante or start a new session.",
   },
   trae: {
@@ -369,11 +370,24 @@ const TARGET_GUIDES: Record<IdeId, TargetGuideMetadata> = {
   },
 };
 
-function buildRecommendedSteps(targetId: IdeId, scope: Scope, supportsMcp: boolean) {
+function buildRecommendedSteps(
+  targetId: IdeId,
+  scope: Scope,
+  supportsMcp: boolean,
+  scopeSupported: boolean,
+) {
   if (!supportsMcp) {
     return [
       "This target does not expose MCP auto-install support in VibeBasket today.",
       "Use VibeBasket for skills/rules on this target, or connect VibeBasket MCP from another IDE that supports custom MCP clients.",
+    ];
+  }
+
+  if (!scopeSupported) {
+    const supportedScopes = getFeatureScopes(TARGET_CAPABILITIES[targetId], "mcp");
+    return [
+      `MCP auto-install is not available at ${scope} scope for this target.`,
+      `Choose a supported MCP scope: ${supportedScopes.join(", ")}.`,
     ];
   }
 
@@ -448,7 +462,8 @@ export function getTargetSetupGuide(targetId: IdeId, scope: Scope = "user") {
     recommendedSteps: buildRecommendedSteps(
       targetId,
       scope,
-      capabilities.supportsMcp && scopeSupported,
+      capabilities.supportsMcp,
+      scopeSupported,
     ),
   };
 }
@@ -488,9 +503,14 @@ export function getTargetMcpSnippet(targetId: IdeId, scope: Scope = "user") {
             "This is a merge fragment, not a whole config file.",
             "Preserve existing user config and only add the vibebasket server entry.",
           ]
-        : [
-            "This target does not expose MCP auto-install support in VibeBasket today.",
-            "Use another MCP-capable client when you want to access the local VibeBasket MCP server.",
-          ],
+        : capabilities.supportsMcp
+          ? [
+              `MCP auto-install is not available at ${scope} scope for this target.`,
+              `Choose a supported MCP scope: ${getFeatureScopes(capabilities, "mcp").join(", ")}.`,
+            ]
+          : [
+              "This target does not expose MCP auto-install support in VibeBasket today.",
+              "Use another MCP-capable client when you want to access the local VibeBasket MCP server.",
+            ],
   };
 }

@@ -59,11 +59,37 @@ describe("target guidance", () => {
     expect(snippet.snippet).toContain("- name: vibebasket");
   });
 
+  it("returns current Antigravity, Ante, OpenCode, and Copilot paths and shapes", () => {
+    expect(getTargetSetupGuide("antigravity", "project").configPathHint).toBe(
+      "<project-root>/.agents/mcp_config.json",
+    );
+    expect(getTargetSetupGuide("ante", "user").configPathHint).toBe("~/.ante/mcp.json");
+    expect(getTargetSetupGuide("ante", "project").scopeSupported).toBe(true);
+    expect(getTargetSetupGuide("github-copilot", "user").configPathHint).toBe(
+      "~/.copilot/mcp-config.json",
+    );
+    expect(getTargetMcpSnippet("ante", "project").rootField).toBe("mcpServers");
+    expect(getTargetMcpSnippet("opencode", "project").rootField).toBe("mcp.servers");
+    expect(getTargetMcpSnippet("openclaw", "user").rootField).toBe("mcp.servers");
+  });
+
   it("reports unsupported MCP snippet requests honestly", () => {
     const snippet = getTargetMcpSnippet("aider", "project");
 
     expect(snippet.supportsMcp).toBe(false);
     expect(snippet.snippet).toBeNull();
     expect(snippet.notes[0]).toContain("does not expose MCP");
+  });
+
+  it("distinguishes an unsupported MCP scope from an unsupported target", () => {
+    const guide = getTargetSetupGuide("openclaw", "project");
+    const snippet = getTargetMcpSnippet("openclaw", "project");
+
+    expect(guide.supportsMcp).toBe(true);
+    expect(guide.scopeSupported).toBe(false);
+    expect(guide.recommendedSteps).toContain("Choose a supported MCP scope: user.");
+    expect(snippet.supportsMcp).toBe(true);
+    expect(snippet.scopeSupported).toBe(false);
+    expect(snippet.notes).toContain("Choose a supported MCP scope: user.");
   });
 });

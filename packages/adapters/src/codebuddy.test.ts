@@ -61,8 +61,9 @@ describe("CodeBuddyAdapter", () => {
       "project",
       tmpDir,
     );
-    const skillPath = path.join(tmpDir, ".codebuddy", "skills", "test-skill.md");
+    const skillPath = path.join(tmpDir, ".codebuddy", "skills", "test-skill", "SKILL.md");
     expect(fs.existsSync(skillPath)).toBe(true);
+    expect(fs.readFileSync(skillPath, "utf8")).toContain("name: test-skill");
   });
 
   it("creates skills directory on applySkills", async () => {

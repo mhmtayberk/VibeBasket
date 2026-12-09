@@ -33,12 +33,14 @@ describe("OpenCodeAdapter", () => {
     };
 
     const result = adapter.applyMcps(config, [mcp], {}, { force: false }) as {
-      mcp: Record<string, { type: string; command?: string[] }>;
+      mcp: { servers: Record<string, { type: string; command?: string[]; disabled?: boolean }> };
     };
 
-    expect(result.mcp.existing).toBeDefined();
-    expect(result.mcp.context7?.type).toBe("local");
-    expect(result.mcp.context7?.command).toEqual(["npx", "-y", "@upstash/context7-mcp"]);
+    expect(result.mcp.servers.existing).toBeDefined();
+    expect(result.mcp.servers.context7?.type).toBe("local");
+    expect(result.mcp.servers.context7?.disabled).toBe(false);
+    expect(result.mcp.servers.context7?.command).toEqual(["npx", "-y", "@upstash/context7-mcp"]);
+    expect(result.mcp).not.toHaveProperty("existing");
   });
 
   it("writes skills to .opencode/skills and rules to AGENTS.md", async () => {

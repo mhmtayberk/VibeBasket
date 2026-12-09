@@ -126,14 +126,18 @@ export async function createVibeBasketMcpServer() {
         "Explain how to connect the local VibeBasket MCP server or install surface for a specific target and scope.",
       inputSchema: TargetSetupGuideSchema,
     },
-    async ({ targetId, scope }) =>
-      toolText(
+    async ({ targetId, scope }) => {
+      const guide = services.getTargetSetupGuide(targetId, scope);
+      return toolText(
         success(
-          { guide: services.getTargetSetupGuide(targetId, scope) },
+          { guide },
           [],
-          "After the target is connected, call session.get_state and then use catalog.search or install.plan.",
+          guide.scopeSupported
+            ? "After the target is connected, call session.get_state and then use catalog.search or install.plan."
+            : "Choose one of the supported scopes returned in the guide and request setup guidance again.",
         ),
-      ),
+      );
+    },
   );
 
   server.registerTool(
@@ -143,14 +147,18 @@ export async function createVibeBasketMcpServer() {
         "Return the native MCP config fragment for one target and scope so the client can wire VibeBasket MCP without guessing the config shape.",
       inputSchema: TargetMcpSnippetSchema,
     },
-    async ({ targetId, scope }) =>
-      toolText(
+    async ({ targetId, scope }) => {
+      const snippet = services.getTargetMcpSnippet(targetId, scope);
+      return toolText(
         success(
-          { snippet: services.getTargetMcpSnippet(targetId, scope) },
+          { snippet },
           [],
-          "Merge the returned fragment into the target's existing config, then restart that client and call session.get_state.",
+          snippet.scopeSupported && snippet.snippet
+            ? "Merge the returned fragment into the target's existing config, then restart that client and call session.get_state."
+            : "Choose one of the supported scopes returned in the response and request the MCP snippet again.",
         ),
-      ),
+      );
+    },
   );
 
   server.registerTool(

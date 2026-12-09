@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import type { IdeId, McpEntry, RuleEntry, Scope, SkillEntry } from "../../core/src/manifest.js";
 import {
@@ -27,7 +28,7 @@ export interface RooCodeMcpConfig {
 }
 
 function getRooCodeGlobalBaseDir() {
-  return path.dirname(getVsCodeGlobalStorageDir("RooVeterinaryInc.roo-cline"));
+  return path.join(os.homedir(), ".roo");
 }
 
 export class RooCodeAdapter implements IdeAdapter {

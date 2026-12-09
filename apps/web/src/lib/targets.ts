@@ -57,7 +57,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "Antigravity",
     status: "supported",
     kind: "editor",
-    note: "Applies through the Gemini Antigravity config path.",
+    note: "Backed by Antigravity's native MCP config plus .agents skills and project rules.",
     vendor: "Google",
   },
   {
@@ -73,7 +73,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "Zed",
     status: "supported",
     kind: "editor",
-    note: "Backed by Zed context server settings plus documented .agents/skills directories.",
+    note: "Backed by Zed context server settings, .agents/skills, and AGENTS.md instructions.",
     vendor: "Zed Industries",
   },
   {
@@ -81,23 +81,23 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "Codex CLI",
     status: "supported",
     kind: "terminal",
-    note: "Backed by user and project Codex CLI config.toml MCP configuration.",
+    note: "Backed by Codex MCP config, native Agent Skills directories, and AGENTS.md instructions.",
     vendor: "OpenAI",
   },
   {
     id: "deepseek-tui",
-    label: "DeepSeek-TUI",
+    label: "DeepSeek-TUI (Community)",
     status: "supported",
     kind: "terminal",
-    note: "Backed by ~/.deepseek/mcp.json today; auto-apply currently covers MCP config only.",
-    vendor: "DeepSeek-TUI",
+    note: "Community harness backed by ~/.deepseek/mcp.json and ~/.deepseek/skills.",
+    vendor: "DeepSeek-TUI community",
   },
   {
     id: "gemini-cli",
     label: "Gemini CLI",
     status: "supported",
     kind: "terminal",
-    note: "Backed by Gemini CLI settings.json MCP configuration plus .gemini/skills skill discovery.",
+    note: "Backed by Gemini CLI MCP settings, .gemini/skills, and GEMINI.md instructions.",
     vendor: "Google",
   },
   {
@@ -105,7 +105,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "JetBrains Junie",
     status: "supported",
     kind: "editor",
-    note: "Backed by Junie MCP configuration files.",
+    note: "Backed by Junie MCP configuration plus native skills and rules directories.",
     vendor: "JetBrains",
   },
   {
@@ -113,7 +113,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "Kiro",
     status: "supported",
     kind: "editor",
-    note: "Backed by Kiro MCP configuration plus documented .kiro/skills directories.",
+    note: "Backed by Kiro MCP configuration, .kiro/skills, and steering rules.",
     vendor: "Kiro",
   },
   {
@@ -121,7 +121,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "Cline CLI",
     status: "supported",
     kind: "terminal",
-    note: "Backed by the Cline CLI MCP settings file.",
+    note: "Backed by the Cline CLI MCP settings file plus native skills and rules directories.",
     vendor: "Cline",
   },
   {
@@ -129,7 +129,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "Continue",
     status: "supported",
     kind: "editor",
-    note: "Backed by ~/.continue/config.yaml MCP configuration and prompt references.",
+    note: "Backed by Continue config.yaml plus native .continue skills and rules directories.",
     vendor: "Continue",
   },
   {
@@ -145,7 +145,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "Hermes",
     status: "supported",
     kind: "terminal",
-    note: "Backed by ~/.hermes/config.yaml MCP configuration and project-level .hermesrules rules.",
+    note: "Backed by ~/.hermes/config.yaml MCP configuration and native ~/.hermes/skills.",
     vendor: "Hermes",
   },
   {
@@ -153,7 +153,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "OpenClaw",
     status: "supported",
     kind: "terminal",
-    note: "Backed by ~/.openclaw/openclaw.json MCP configuration and project-level .openclawrules rules.",
+    note: "Backed by nested OpenClaw MCP settings plus native user and project Agent Skills.",
     vendor: "OpenClaw",
   },
   {
@@ -161,7 +161,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "GitHub Copilot",
     status: "supported",
     kind: "editor",
-    note: "Backed by portable project MCP config plus Copilot project instructions.",
+    note: "Backed by native user/project MCP config, Copilot Agent Skills, and project instructions.",
     vendor: "GitHub / Microsoft",
   },
   {
@@ -185,7 +185,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "Cortex Code",
     status: "supported",
     kind: "terminal",
-    note: "Backed by ~/.snowflake/cortex/mcp.json and .cortex/skills/ directory.",
+    note: "Backed by Cortex MCP config and project .snowflake/cortex/skills directory.",
     vendor: "Snowflake",
   },
   {
@@ -201,7 +201,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "IBM Bob",
     status: "supported",
     kind: "editor",
-    note: "Backed by ~/.bob/mcp_settings.json and .bob/mcp.json project config.",
+    note: "Backed by ~/.bob/settings/mcp.json, project .bob/mcp.json, and native skills.",
     vendor: "IBM",
   },
   {
@@ -217,7 +217,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "OpenCode",
     status: "supported",
     kind: "terminal",
-    note: "Backed by opencode.json / ~/.config/opencode/opencode.json plus .opencode skills and AGENTS.md rules.",
+    note: "Backed by nested mcp.servers config plus .opencode skills and AGENTS.md rules.",
     vendor: "Anomaly",
   },
   {
@@ -225,7 +225,7 @@ const UNSORTED_TARGET_OPTIONS: TargetOptionSeed[] = [
     label: "Ante",
     status: "supported",
     kind: "terminal",
-    note: "Backed by Ante's user MCP settings and native user/project Agent Skills directories.",
+    note: "Backed by Ante's ~/.ante/mcp.json or project .mcp.json plus native Agent Skills.",
     vendor: "Antigma Labs",
   },
   {

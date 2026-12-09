@@ -1,8 +1,11 @@
+import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   extractConfiguredMcpIds,
+  resolveRuleInventoryTargets,
   resolveRuleVerificationTargets,
+  resolveSkillInventoryTargets,
   resolveSkillVerificationTargets,
 } from "./config-inspection.js";
 
@@ -58,6 +61,12 @@ describe("config inspection", () => {
       }),
     ).toEqual(["autohand"]);
     expect(
+      extractConfiguredMcpIds({
+        mcp: { servers: { openclaw: { command: "node" }, opencode: { type: "remote" } } },
+      }),
+    ).toEqual(["openclaw", "opencode"]);
+    expect(extractConfiguredMcpIds({ mcp: { servers: {} } })).toEqual([]);
+    expect(
       extractConfiguredMcpIds(
         "# >>> VIBEBASKET MCP START: crush-server <<<\nmcp add crush-server\n# >>> VIBEBASKET MCP END: crush-server <<<\n",
       ),
@@ -111,5 +120,62 @@ describe("config inspection", () => {
       path.join("/tmp/xdg", "opencode", "skills", "release-flow", "SKILL.md"),
     );
     expect(openCodeRuleTarget?.path).toBe(path.join("/tmp/xdg", "opencode", "AGENTS.md"));
+  });
+
+  it("keeps verification and inventory paths aligned for repaired native contracts", () => {
+    const inlineSkill = {
+      id: "native-skill",
+      displayName: "Native Skill",
+      source: { type: "inline" as const, content: "x" },
+      verified: true,
+    };
+    const inlineRule = {
+      id: "native-rule",
+      displayName: "Native Rule",
+      content: "x",
+      verified: true,
+    };
+
+    expect(
+      resolveSkillVerificationTargets("hermes", "user", undefined, [inlineSkill])[0]?.path,
+    ).toBe(path.join(os.homedir(), ".hermes", "skills", "native-skill", "SKILL.md"));
+    expect(
+      resolveSkillVerificationTargets("openclaw", "project", "/tmp/demo", [inlineSkill])[0]?.path,
+    ).toBe("/tmp/demo/.agents/skills/native-skill/SKILL.md");
+    expect(
+      resolveSkillVerificationTargets("github-copilot", "project", "/tmp/demo", [inlineSkill])[0]
+        ?.path,
+    ).toBe("/tmp/demo/.github/skills/native-skill/SKILL.md");
+    expect(
+      resolveSkillVerificationTargets("cortex-code", "project", "/tmp/demo", [inlineSkill])[0]
+        ?.path,
+    ).toBe("/tmp/demo/.snowflake/cortex/skills/native-skill/SKILL.md");
+    expect(
+      resolveRuleVerificationTargets("cursor", "project", "/tmp/demo", [inlineRule])[0]?.path,
+    ).toBe("/tmp/demo/.cursor/rules/native-rule.mdc");
+    expect(
+      resolveRuleVerificationTargets("codex", "project", "/tmp/demo", [inlineRule])[0]?.path,
+    ).toBe("/tmp/demo/AGENTS.md");
+
+    expect(resolveSkillInventoryTargets("hermes", "user")[0]?.path).toBe(
+      path.join(os.homedir(), ".hermes", "skills"),
+    );
+    expect(resolveSkillInventoryTargets("openclaw", "project", "/tmp/demo")[0]?.path).toBe(
+      "/tmp/demo/.agents/skills",
+    );
+    expect(resolveRuleInventoryTargets("cursor", "project", "/tmp/demo")[0]).toMatchObject({
+      path: "/tmp/demo/.cursor/rules",
+      fileExtension: ".mdc",
+    });
+    expect(resolveRuleInventoryTargets("kiro", "project", "/tmp/demo")[0]?.path).toBe(
+      "/tmp/demo/.kiro/steering",
+    );
+  });
+
+  it("returns no verification targets for empty selections", () => {
+    expect(resolveSkillVerificationTargets("void", "project", "/tmp/demo", [])).toEqual([]);
+    expect(resolveRuleVerificationTargets("github-copilot", "project", "/tmp/demo", [])).toEqual(
+      [],
+    );
   });
 });
