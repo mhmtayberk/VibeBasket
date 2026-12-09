@@ -215,7 +215,7 @@ After that, publishing is intentionally version-tag driven instead of PR-driven:
 
 1. bump `apps/cli/package.json`
 2. merge the change normally
-3. push a semver tag such as `v0.9.8`
+3. push a semver tag such as `v0.9.9`
 
 That tag triggers the OIDC-backed `npm publish --access public --provenance` workflow. The workflow also keeps a manual `workflow_dispatch` path for maintainers who intentionally need a manual publish run. No long-lived npm token is required in the repository for either path.
 

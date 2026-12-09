@@ -6,6 +6,20 @@ This changelog stays intentionally high-signal: it tracks meaningful product and
 
 ## [Unreleased]
 
+## [0.9.9] — 2026-12-09
+
+### Target Contracts & Verification
+
+- Aligned target-native MCP, Skill, and Rule paths and formats with current official tool guidance, including capability-aware inspection, doctor output, and local MCP setup guidance.
+- Strengthened adapter contract coverage so unsupported content is skipped clearly and managed installations are verified against each target's real configuration surface.
+- Refreshed the public target references to match the behavior enforced by the CLI and adapter matrix.
+
+### Runtime & Supply Chain
+
+- Raised the supported Node.js baseline to match current CLI dependencies and aligned CI verification with that runtime.
+- Updated production dependencies, the container base, and pinned GitHub security actions while retaining the existing package and deployment guardrails.
+- Kept the npm release path provenance-oriented through a package-scoped trusted publisher and stricter publish-time validation.
+
 ## [0.9.8] — 2026-11-05
 
 ### Target Accuracy & Install Safety
