@@ -23,7 +23,7 @@ For the hosted product and the documented self-host path, the intended operating
 
 The product currently exposes 30 adapter-backed IDE targets: Cursor, Windsurf, VS Code/Cline, Antigravity, Claude Code, DeepSeek-TUI, Zed, Codex CLI, Gemini CLI, Junie, Kiro, Cline CLI, Continue, Roo Code, Hermes, OpenClaw, GitHub Copilot, Void Editor, Aider, Cortex Code, Goose, IBM Bob, CodeBuddy, OpenCode, Ante, Trae, Qoder, OMP, Autohand Code, and Crush.
 
-For targets that support it (16 total: Claude Code, Continue, Cursor, Gemini CLI, Kiro, Windsurf, Zed, Roo Code, Hermes, OpenClaw, GitHub Copilot, Aider, Cortex Code, IBM Bob, CodeBuddy, and OpenCode), the CLI adapter also installs Skills and/or Rules using idempotent file writes or block delimiters to avoid corrupting existing developer configurations. File-backed installs now use a managed ownership registry so pre-existing user-authored skill and rule files are preserved instead of being silently overwritten.
+The capability matrix currently auto-installs Skills on 27 targets and Rules on 17 targets. File-backed installs use native target directories and formats plus a managed ownership registry, so pre-existing user-authored skill and rule files are preserved instead of being silently overwritten.
 
 ## Core Experience
 
@@ -34,7 +34,7 @@ For targets that support it (16 total: Claude Code, Continue, Cursor, Gemini CLI
 5. Apply the bundle locally with idempotent IDE adapters.
 6. Re-read the written target config and verify that expected MCP entries and supported skill/rule artifacts exist.
 
-Automatic local apply is fully supported for MCP configuration across all MCP-capable targets. Skills and rules are additionally auto-installed on the adapters that explicitly implement them, and the CLI now performs post-install verification rather than assuming persistence succeeded. Codex CLI now supports both `~/.codex/config.toml` and project-scoped `.codex/config.toml` writes, Cursor writes native `.cursor/skills` and `.cursor/rules`, Gemini CLI supports both MCP settings and filesystem-backed skills under `.gemini/skills`, Continue now writes the current `config.yaml` MCP schema plus prompt references, Roo Code now targets `.roo/mcp.json` plus its documented skills/rules surfaces, OpenCode now writes `opencode.json` plus `.opencode/skills` and `AGENTS.md`, and Windsurf now aligns with its documented MCP, Skills, and Rules surfaces.
+Automatic local apply is fully supported for MCP configuration across all MCP-capable targets. Skills and rules are additionally auto-installed only where the adapter has a verified native surface, and the CLI performs post-install verification rather than assuming persistence succeeded. Recent contract repairs cover Antigravity's current MCP paths and `serverUrl`, OpenCode and OpenClaw's nested server maps, Ante's user/project `mcpServers` files, native Agent Skills packages for Codex, Continue, Copilot, Hermes, IBM Bob, CodeBuddy, Cortex Code, OpenClaw, and others, plus native instruction or rule files for Cursor, Codex, Gemini CLI, Continue, Cline, Junie, Kiro, Zed, and Copilot.
 
 ## Trusted Catalog Model
 
@@ -64,7 +64,7 @@ Recent work significantly changed the catalog behavior, deployment, and security
 - **Health Check (`/api/health`):** Real-time database connectivity check through a lightweight Drizzle select. Safeguarded against flooding/DoS attacks via a 5-second in-memory status cache, with explicit HTTP no-cache headers. Used by Docker HEALTHCHECK and Kubernetes probes.
 - **Information Disclosure Mitigation:** Dynamic `sitemap.ts` indexes `/docs`, `/`, and `/stacks` but excludes user bundles (`/bundle/[id]`) and admin routes. `robots.ts` and `llms.txt` provide crawl guidance.
 - **XSS, LFI/RFI Defenses:** Secured `/docs` tab-based rendering by pre-verifying queries against an allowed whitelist. Shielded search input from ReDoS/XSS payloads by restricting inputs to 100 characters.
-- **Idempotent Delimiter Engine:** Hermes (`.hermesrules`), OpenClaw (`.openclawrules`), GitHub Copilot (`.github/copilot-instructions.md`), Aider (`.aiderinstructions.md`), Windsurf global memories, and OpenCode (`AGENTS.md`) use deterministic file or marker writes for repeatable rule/skill updates without corrupting existing content.
+- **Idempotent Managed Content:** Native `SKILL.md` packages use an ownership registry and preserve foreign files. Shared instruction surfaces such as `AGENTS.md`, `GEMINI.md`, Copilot instructions, Aider instructions, Windsurf global memories, and OpenCode rules use deterministic managed blocks or guarded file writes.
 - **Semver Deduplication Engine:** `OfficialMcpRegistryCollector` groups servers by `server.name` and ingests only the highest semver release, eliminating multi-version catalog duplicates (e.g. FAF Context).
 - **Install Verification:** `vibebasket apply` now performs a readback verification step after writes, confirming expected MCP entries and deterministic skill/rule artifacts when the adapter supports them.
 - **Operational Visibility:** The admin dashboard now surfaces catalog freshness, sync resilience, collector health, FTS5 health/rebuild, DB health, force cleanup, user overview, and admin email management.

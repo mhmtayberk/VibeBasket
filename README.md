@@ -68,20 +68,20 @@ Start here:
 | Visual Studio Code | ✅ | — | — |
 | Claude Code | ✅ | ✅ | — |
 | GitHub Copilot | ✅ | ✅ | ✅ |
-| Continue | ✅ | ✅ | — |
+| Continue | ✅ | ✅ | ✅ |
 | Roo Code | ✅ | ✅ | ✅ |
-| Codex CLI | ✅ | — | — |
-| Gemini CLI | ✅ | ✅ | — |
-| Antigravity | ✅ | — | — |
-| JetBrains Junie | ✅ | — | — |
-| Kiro | ✅ | ✅ | — |
-| Cline CLI | ✅ | — | — |
-| Zed | ✅ | ✅ | — |
+| Codex CLI | ✅ | ✅ | ✅ |
+| Gemini CLI | ✅ | ✅ | ✅ |
+| Antigravity | ✅ | ✅ | ✅ |
+| JetBrains Junie | ✅ | ✅ | ✅ |
+| Kiro | ✅ | ✅ | ✅ |
+| Cline CLI | ✅ | ✅ | ✅ |
+| Zed | ✅ | ✅ | ✅ |
 | Hermes | ✅ | ✅ | — |
 | OpenClaw | ✅ | ✅ | — |
 | Void Editor | ✅ | — | — |
 | Aider | — | ✅ | ✅ |
-| DeepSeek-TUI | ✅ | — | — |
+| DeepSeek-TUI (Community) | ✅ | ✅ | — |
 | Cortex Code | ✅ | ✅ | — |
 | Goose | ✅ | — | — |
 | IBM Bob | ✅ | ✅ | — |
@@ -94,7 +94,7 @@ Start here:
 | Autohand Code | ✅ | ✅ | — |
 | Crush | ✅ | ✅ | — |
 
-22 supported targets auto-install Skills. 9 supported targets auto-install Rules. All MCP-capable targets auto-install MCP servers.
+27 supported targets auto-install Skills. 17 supported targets auto-install Rules. All MCP-capable targets auto-install MCP servers.
 
 ## Core Capabilities
 
