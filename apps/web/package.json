@@ -15,18 +15,18 @@
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
-    "@aws-sdk/client-s3": "^3.1185.0",
+    "@aws-sdk/client-s3": "^3.1198.0",
     "@azure/storage-blob": "^12.34.0",
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@google-cloud/storage": "^7.22.0",
     "@vibebasket/core": "workspace:^",
     "@vibebasket/registry": "workspace:^",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
-    "lucide-react": "^1.88.0",
+    "lucide-react": "^1.96.0",
     "nanoid": "^5.1.16",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "next-auth": "5.0.0-beta.32",
     "next-themes": "^0.4.6",
     "react": "19.3.1",
@@ -35,7 +35,7 @@
     "tailwind-merge": "^3.7.3",
     "tailwindcss-animate": "^1.0.7",
     "zod": "^4.6.7",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
